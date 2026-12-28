@@ -17,7 +17,11 @@ export const useUserData = ({user}) => {
     const uid = user?.uid || null;
     const [attempt,setAttempt] = useState(0);
     const [data,setData] = useState(()=>empty(null,0));
-    const current = data.uid === uid && data.attempt === attempt ? data : empty(uid,attempt);
+    const sameScope = data.uid === uid && data.attempt === attempt;
+    const current = sameScope ? data : empty(uid,attempt);
+    // Invalidate the old snapshot on every committed account/retry transition,
+    // even when the next account hasn't returned any documents yet.
+    if (!sameScope) setData(current);
     const retry = useCallback(()=>setAttempt(value=>value+1),[]);
     useEffect(()=>{
         if (!uid) return;
@@ -43,8 +47,8 @@ export const useUserData = ({user}) => {
         return ()=>{active=false;clearTimeout(timeout);unsubscribePlayer();unsubscribeGroups();};
     },[uid,attempt]);
     const setField = useCallback((key,value)=>setData(previous=>{
-        const base=previous.uid===uid&&previous.attempt===attempt?previous:empty(uid,attempt);
-        return {...base,[key]:typeof value==='function'?value(base[key]):value};
+        if (previous.uid!==uid || previous.attempt!==attempt) return previous;
+        return {...previous,[key]:typeof value==='function'?value(previous[key]):value};
     }),[uid,attempt]);
     const setPlayerProfile=useCallback(value=>setField('playerProfile',value),[setField]);
     const setUserGroups=useCallback(value=>setField('userGroups',value),[setField]);
