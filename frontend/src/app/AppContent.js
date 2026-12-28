@@ -1,46 +1,21 @@
-import React from 'react';
-import { LucideUserPlus } from 'lucide-react';
+import React, { lazy, Suspense } from 'react';
+
 
 import AgendaScreen from '../features/agenda/AgendaScreen';
 import AuthScreen from '../features/auth/AuthScreen';
-import CreatePlayerProfile from '../features/players/CreatePlayerProfile';
-import GroupGate from '../features/group/GroupGate';
-import GroupDashboard from '../features/group/GroupDashboard';
-import MatchHistory from '../features/history/MatchHistory';
-import SessionHistoryList from '../features/history/SessionHistoryList';
-import SessionReportDetail from '../features/history/SessionReportDetail';
-import HallOfFame from '../features/history/HallOfFame';
-import UserDashboard from '../features/dashboard/UserDashboard';
-import MatchFlow from '../features/matches/MatchFlow';
-import PlayerCard from '../features/players/PlayerCard';
+const CreatePlayerProfile = lazy(() => import('../features/players/CreatePlayerProfile'));
+const GroupGate = lazy(() => import('../features/group/GroupGate'));
+const GroupDashboard = lazy(() => import('../features/group/GroupDashboard'));
+const MatchHistory = lazy(() => import('../features/history/MatchHistory'));
+const SessionHistoryList = lazy(() => import('../features/history/SessionHistoryList'));
+const SessionReportDetail = lazy(() => import('../features/history/SessionReportDetail'));
+const HallOfFame = lazy(() => import('../features/history/HallOfFame'));
+const UserDashboard = lazy(() => import('../features/dashboard/UserDashboard'));
+const MatchFlow = lazy(() => import('../features/matches/MatchFlow'));
+const PlayersView = lazy(() => import('../features/players/PlayersView'));
 import AppNavigation from './AppNavigation';
 import AppBottomNav from './AppBottomNav';
 import { APP_VIEWS } from './views';
-
-const renderPlayersView = ({ players, isAdminOfActiveGroup, onAddPlayer, onEditPlayer, onDeletePlayer, onOpenPeerReview, t }) => (
-    <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-4">
-        {isAdminOfActiveGroup && (
-            <button
-                onClick={onAddPlayer}
-                className="w-full h-[280px] sm:h-[400px] bg-gray-800/20 border-4 border-dashed border-gray-700 rounded-2xl flex flex-col items-center justify-center text-gray-500 hover:border-yellow-400 hover:text-yellow-400 transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-yellow-500"
-            >
-                <LucideUserPlus className="w-10 h-10 sm:w-20 sm:h-20" />
-                <span className="mt-2 sm:mt-4 text-sm sm:text-lg font-semibold text-center px-2">{t('Adicionar Jogador')}</span>
-            </button>
-        )}
-        {players.map((player) => (
-            <PlayerCard
-                key={player.id}
-                player={player}
-                onEdit={onEditPlayer}
-                onDelete={onDeletePlayer}
-                onOpenPeerReview={onOpenPeerReview}
-                isAdmin={isAdminOfActiveGroup}
-                t={t}
-            />
-        ))}
-    </div>
-);
 
 const AppContent = ({ state, actions, t }) => {
     if (state.isLoading || state.bootstrapError) {
@@ -90,7 +65,7 @@ const AppContent = ({ state, actions, t }) => {
                 onStartMatch={()=>actions.navigateToView(APP_VIEWS.MATCH)}/>;
             break;
         case APP_VIEWS.PLAYERS:
-            mainComponent = renderPlayersView({
+            mainComponent = <PlayersView key={state.activeGroupId} {...{
                 players: state.players,
                 isAdminOfActiveGroup: state.isAdminOfActiveGroup,
                 onAddPlayer: actions.openAddModal,
@@ -98,7 +73,7 @@ const AppContent = ({ state, actions, t }) => {
                 onDeletePlayer: state.setPlayerToDelete,
                 onOpenPeerReview: state.setPeerReviewPlayer,
                 t,
-            });
+            }}/>;
             break;
         case APP_VIEWS.MATCH:
             mainComponent = state.isAdminOfActiveGroup
@@ -183,9 +158,9 @@ const AppContent = ({ state, actions, t }) => {
                     t={t}
                 />
             )}
-            {showNavBar && <div className="flex sm:hidden justify-between mb-2 px-1"><button className="text-xs font-bold text-gray-400 p-2" onClick={()=>actions.navigateToView(APP_VIEWS.DASHBOARD)}>Meus grupos</button>{state.isAdminOfActiveGroup&&<button className="text-xs font-bold text-yellow-400 p-2" onClick={()=>actions.navigateToView(APP_VIEWS.HISTORY)}>Histórico de partidas</button>}</div>}
-            <main className={showNavBar ? 'pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:pb-0' : undefined}>
-                {mainComponent}
+            {showNavBar && state.isAdminOfActiveGroup && <div className="rdp-mobile-history"><button type="button" onClick={()=>actions.navigateToView(APP_VIEWS.HISTORY)} className={state.currentView===APP_VIEWS.HISTORY?'is-active':''}>Histórico de partidas</button></div>}
+            <main className={showNavBar ? 'pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-0' : undefined}>
+                <Suspense fallback={<div className="rdp-loading" role="status">Carregando tela…</div>}>{mainComponent}</Suspense>
             </main>
             {showNavBar && (
                 <AppBottomNav

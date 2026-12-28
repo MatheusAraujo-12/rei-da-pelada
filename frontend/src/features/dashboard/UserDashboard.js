@@ -3,19 +3,6 @@ import { LucideUser, LucideArrowRight, LucidePlusCircle, LucideLogOut, LucideDoo
 import UserSettingsPanel from '../settings/UserSettingsPanel';
 import { SettingsContext } from '../../context/SettingsContext';
 
-const STARFIELD_PARTICLES = Array.from({ length: 48 }, () => {
-    const size = 2 + Math.random() * 2.4;
-    return {
-        left: Math.random() * 100,
-        top: Math.random() * 100,
-        size,
-        speed: 20 + Math.random() * 16,
-        delay: Math.random() * -24,
-        opacity: 0.55 + Math.random() * 0.35,
-        blur: 0.3 + Math.random() * 1.2,
-    };
-});
-
 const UserDashboard = ({ playerProfile, groups = [], activeGroupId, onEnterGroup, onGoToGroupGate, onLogout, onLeaveGroup, onEditProfile }) => {
     const [isSettingsOpen, setIsSettingsOpen] = useState(false);
     const { preferences, setPreferences } = useContext(SettingsContext);
@@ -26,31 +13,14 @@ const UserDashboard = ({ playerProfile, groups = [], activeGroupId, onEnterGroup
     return (
         <>
             <div className="relative">
-            <div className="starfield" aria-hidden="true">
-                {STARFIELD_PARTICLES.map((particle, index) => (
-                    <span
-                        key={index}
-                        style={{
-                            '--star-left': `${particle.left.toFixed(2)}%`,
-                            '--star-top': `${particle.top.toFixed(2)}%`,
-                            '--star-size': `${particle.size.toFixed(2)}px`,
-                            '--star-speed': `${particle.speed.toFixed(2)}s`,
-                            '--star-delay': `${particle.delay.toFixed(2)}s`,
-                            '--star-opacity': `${particle.opacity.toFixed(2)}`,
-                            '--star-blur': `${particle.blur.toFixed(2)}px`,
-                        }}
-                    />
-                ))}
-            </div>
-
-            <div className="relative z-10 space-y-8">
-                <div className="relative overflow-hidden rounded-3xl border border-gray-700 bg-[#111111] p-6 sm:p-8 text-white shadow-[0_20px_60px_rgba(0,0,0,0.4)]">
+            <div className="relative space-y-5 max-w-4xl mx-auto">
+                <div className="relative overflow-hidden rounded-2xl border border-gray-700 bg-[#141e19] p-6 sm:p-8 text-white ">
                     <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(251,191,36,0.06),transparent_55%)]" />
                     <div className="relative flex flex-col sm:flex-row items-center sm:items-start justify-between gap-6">
                         <div className="flex items-center gap-5">
                             <div className="w-20 h-20 rounded-full border border-gray-700 bg-gray-900/80 flex items-center justify-center text-gray-400 shadow-[0_10px_30px_rgba(0,0,0,0.4)] overflow-hidden">
                                 {playerProfile.photoURL ? (
-                                    <img src={playerProfile.photoURL} alt={playerProfile.name} className="w-full h-full object-cover" />
+                                    <img src={playerProfile.photoURL} alt={playerProfile.name} decoding="async" className="w-full h-full object-cover" />
                                 ) : (
                                     <LucideUser className="w-12 h-12" />
                                 )}
@@ -74,7 +44,7 @@ const UserDashboard = ({ playerProfile, groups = [], activeGroupId, onEnterGroup
                     </div>
                 </div>
 
-                <div className="relative overflow-hidden rounded-3xl border border-gray-700 bg-[#111111] p-6 sm:p-8 text-white shadow-[0_20px_60px_rgba(0,0,0,0.4)]">
+                <div className="relative overflow-hidden rounded-2xl border border-gray-700 bg-[#141e19] p-6 sm:p-8 text-white ">
                     <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(251,191,36,0.04),transparent_55%)]" />
                     <div className="relative space-y-6">
                         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -85,13 +55,13 @@ const UserDashboard = ({ playerProfile, groups = [], activeGroupId, onEnterGroup
                         </div>
                         <div className="space-y-3">
                             {groups.length > 0 ? groups.map(group => (
-                                <div key={group.id} className={`rounded-2xl border border-gray-700 bg-gray-900/70 p-4 sm:p-5 flex flex-col sm:flex-row justify-between items-center gap-4 transition shadow-[0_10px_30px_rgba(0,0,0,0.3)] ${group.id === activeGroupId ? 'ring-2 ring-yellow-400' : ''}`}>
+                                <div key={group.id} className={`rounded-2xl border border-gray-700 bg-gray-900/70 p-4 sm:p-5 flex flex-col sm:flex-row justify-between items-center gap-4 transition  ${group.id === activeGroupId ? 'ring-2 ring-yellow-400' : ''}`}>
                                     <div className="flex items-center gap-3 sm:gap-4 text-center sm:text-left">
                                         <div className="flex-shrink-0">
                                             {group.crestURL ? (
                                                 <img
                                                     src={group.crestURL}
-                                                    alt={`Escudo do grupo ${group.name}`}
+                                                    alt={`Escudo do grupo ${group.name}`} loading="lazy" decoding="async"
                                                     className="h-12 w-12 rounded-xl border border-gray-700 bg-gray-900/90 object-cover"
                                                 />
                                             ) : (

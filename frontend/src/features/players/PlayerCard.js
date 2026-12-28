@@ -57,8 +57,8 @@ const PlayerCard = ({ player, onEdit, onDelete, onOpenPeerReview, isAdmin, t }) 
   const skillEntries = React.useMemo(() => buildSkillList(mergedSkills), [mergedSkills]);
 
   return (
-    <div className="relative w-full mx-auto">
-      <div className="relative flex h-full w-full flex-col rounded-2xl sm:rounded-3xl overflow-hidden bg-gradient-to-b from-[#0a0a0a] via-[#111111]/95 to-black border border-[#222222]">
+    <div className="rdp-player-card relative w-full mx-auto">
+      <div className="relative flex h-full w-full flex-col rounded-2xl overflow-hidden bg-[#19241f] border border-[#34423a]">
         {/* Overlay decorativo */}
         <div className="pointer-events-none absolute inset-0 opacity-20" style={{
           background: 'radial-gradient(80% 50% at 50% 0%, rgba(251,191,36,0.18) 0%, rgba(0,0,0,0) 70%)'
@@ -69,11 +69,11 @@ const PlayerCard = ({ player, onEdit, onDelete, onOpenPeerReview, isAdmin, t }) 
 
         {/* Topo: retrato + badges */}
         <div className="relative h-36 sm:h-48 flex items-center justify-center">
-          <div className="relative w-20 h-20 sm:w-28 sm:h-28 rounded-full overflow-hidden ring-2 sm:ring-4 ring-yellow-400/70 ring-offset-2 sm:ring-offset-4 ring-offset-[#0a0a0a] shadow-xl">
+          <div className="relative w-20 h-20 sm:w-28 sm:h-28 rounded-2xl overflow-hidden ring-2 ring-yellow-400/70">
             {player.photoURL ? (
               <img
                 src={player.photoURL + (player.photoURL.includes('?') ? '&' : '?') + 'v=' + (player.updatedAt?.seconds || player.updatedAt || 0)}
-                alt={player.name}
+                alt={player.name} loading="lazy" decoding="async"
                 className="w-full h-full object-cover"
               />
             ) : (
@@ -110,9 +110,9 @@ const PlayerCard = ({ player, onEdit, onDelete, onOpenPeerReview, isAdmin, t }) 
             {skillEntries.map(skill => (
               <div
                 key={skill.label}
-                className="flex min-h-[44px] sm:min-h-[64px] flex-col items-center justify-center rounded-lg border border-[#222222] bg-[#111111]/70 px-1 py-1 sm:py-2 text-center"
+                className="flex min-h-[44px] sm:min-h-[64px] flex-col items-center justify-center rdp-stat-entry px-1 py-1 sm:py-2 text-center"
               >
-                <span className="text-[7px] sm:text-[10px] font-semibold tracking-wider text-gray-400 leading-tight">{skill.label}</span>
+                <span className="text-[9px] sm:text-[11px] font-semibold tracking-wider text-gray-400 leading-tight">{skill.label}</span>
                 <span className="text-sm sm:text-lg font-extrabold text-white leading-tight">{skill.value}</span>
               </div>
             ))}
@@ -121,10 +121,10 @@ const PlayerCard = ({ player, onEdit, onDelete, onOpenPeerReview, isAdmin, t }) 
 
         {/* Ações */}
         <div className="px-2 sm:px-4 mt-2 sm:mt-4 mb-3 sm:mb-5">
-          <div className={`flex items-center gap-2 ${isAdmin ? 'justify-between' : 'justify-center'}`}>
+          <div className={`flex flex-wrap items-center gap-2 ${isAdmin ? 'justify-between' : 'justify-center'}`}>
             <button
               onClick={() => onOpenPeerReview(player)}
-              className="flex-1 rounded-lg bg-yellow-400 hover:bg-yellow-300 py-1.5 sm:py-2 px-2 sm:px-3 text-[11px] sm:text-sm font-semibold text-black shadow-lg transition-transform hover:-translate-y-0.5 active:scale-95"
+              className="flex-1 min-w-0 min-h-10 rounded-lg bg-yellow-400 hover:bg-yellow-300 py-1.5 sm:py-2 px-2 sm:px-3 text-[11px] sm:text-sm font-semibold text-black shadow-lg transition-transform hover:-translate-y-0.5 active:scale-95"
             >
               {t('Avaliar')}
             </button>
@@ -132,14 +132,14 @@ const PlayerCard = ({ player, onEdit, onDelete, onOpenPeerReview, isAdmin, t }) 
               <div className="flex shrink-0 gap-1 sm:gap-2">
                 <button
                   onClick={() => onEdit(player)}
-                  className="rounded-lg bg-blue-600 p-1.5 sm:p-2 text-white shadow transition hover:bg-blue-500 active:scale-95"
+                  className="rounded-lg bg-gray-800 min-h-10 min-w-10 grid place-items-center p-1.5 text-white transition hover:bg-gray-700 active:scale-95"
                   title={t("Editar Jogador")}
                 >
                   <LucideEdit size={14} />
                 </button>
                 <button
                   onClick={() => onDelete(player)}
-                  className="rounded-lg bg-rose-600 p-1.5 sm:p-2 text-white shadow transition hover:bg-rose-500 active:scale-95"
+                  className="rounded-lg bg-gray-800 min-h-10 min-w-10 grid place-items-center p-1.5 text-rose-300 transition hover:bg-rose-900 active:scale-95"
                   title={t("Apagar Jogador")}
                 >
                   <LucideTrash2 size={14} />

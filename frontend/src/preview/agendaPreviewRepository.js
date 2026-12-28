@@ -1,0 +1,12 @@
+import {initialAttendance,initialEvent} from './designPreviewFixtures';
+let events=[initialEvent];
+const responses=new Map([[initialEvent.id,initialAttendance]]);
+const eventListeners=new Set();
+const attendanceListeners=new Map();
+const emitEvents=()=>eventListeners.forEach(fn=>fn([...events]));
+const emitAttendance=id=>attendanceListeners.get(id)?.forEach(fn=>fn([...(responses.get(id)||[])]));
+export const subscribeEvents=(_group,callback)=>{eventListeners.add(callback);callback([...events]);return()=>eventListeners.delete(callback);};
+export const subscribeAttendance=(_group,id,callback)=>{if(!attendanceListeners.has(id))attendanceListeners.set(id,new Set());const listeners=attendanceListeners.get(id);listeners.add(callback);callback([...(responses.get(id)||[])]);return()=>listeners.delete(callback);};
+export const saveEvent=async({eventId,startsAt,location,capacity})=>{const id=eventId||'demo-'+Date.now();const entry={id,startsAt,location,capacity,status:'scheduled'};events=eventId?events.map(e=>e.id===id?{...e,...entry}:e):[...events,entry];emitEvents();};
+export const cancelEvent=async({eventId})=>{events=events.map(e=>e.id===eventId?{...e,status:'cancelled'}:e);emitEvents();};
+export const recordAttendance=async({eventId,playerId,status,checkIn})=>{const current=responses.get(eventId)||[];const prior=current.find(r=>r.playerId===playerId)||{};const row={...prior,playerId,status,confirmedAt:status==='confirmed'?(prior.confirmedAt||Date.now()):null};if(checkIn!==undefined)row.checkedInAt=checkIn?Date.now():null;responses.set(eventId,[...current.filter(r=>r.playerId!==playerId),row]);emitAttendance(eventId);};

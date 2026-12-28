@@ -52,9 +52,9 @@ const MatchConfigView = ({
     t = (s) => s,
 }) => {
     return (
-        <div className="bg-gray-900/50 rounded-2xl p-4 sm:p-6 border border-gray-700">
-            <h2 className="text-2xl font-bold text-yellow-400 mb-4">Configurar Noite de Futebol</h2>
-            <fieldset className="border border-gray-700 p-4 rounded-lg mb-6">
+        <div className="rdp-panel p-4 sm:p-6 max-w-4xl mx-auto">
+            <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight mb-5">Configurar Noite de Futebol</h2>
+            <fieldset className="border border-[#34423a] p-3 sm:p-4 rounded-xl mb-5">
                 <legend className="px-2 text-yellow-400 font-semibold">Parâmetros da Partida</legend>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
@@ -64,7 +64,7 @@ const MatchConfigView = ({
                             fallback={10}
                             value={matchDurationMin}
                             onChange={onChangeMatchDuration}
-                            className="w-full bg-gray-800 p-2 rounded text-white border border-gray-600 focus:border-yellow-500 focus:outline-none"
+                            className="w-full min-h-11 bg-gray-800 p-2 rounded-lg text-white border border-gray-600 focus:border-yellow-500 focus:outline-none"
                         />
                     </div>
                     <div>
@@ -74,31 +74,31 @@ const MatchConfigView = ({
                             fallback={0}
                             value={playersPerTeam}
                             onChange={onChangePlayersPerTeam}
-                            className="w-full bg-gray-800 p-2 rounded text-white border border-gray-600 focus:border-yellow-500 focus:outline-none"
+                            className="w-full min-h-11 bg-gray-800 p-2 rounded-lg text-white border border-gray-600 focus:border-yellow-500 focus:outline-none"
                         />
                     </div>
                 </div>
             </fieldset>
 
-            <fieldset className="border border-gray-700 p-4 rounded-lg mb-6">
+            <fieldset className="border border-[#34423a] p-3 sm:p-4 rounded-xl mb-5">
                 <legend className="px-2 text-yellow-400 font-semibold">Modo de Montagem</legend>
                 <div className="flex gap-4">
                     <button
                         onClick={() => onSetupModeChange('auto')}
-                        className={`flex-1 p-4 rounded-lg flex items-center justify-center gap-2 transition-all active:scale-95 ${setupMode === 'auto' ? 'bg-yellow-400 text-black font-bold' : 'bg-gray-800 text-white hover:bg-gray-700'}`}
+                        className={`flex-1 min-w-0 min-h-14 p-2.5 sm:p-4 rounded-lg flex flex-col sm:flex-row items-center justify-center gap-2 text-sm transition-all active:scale-95 ${setupMode === 'auto' ? 'bg-yellow-400 text-black font-bold' : 'bg-gray-800 text-white hover:bg-gray-700'}`}
                     >
                         <LucideShuffle /> Sorteio Automático
                     </button>
                     <button
                         onClick={() => onSetupModeChange('manual')}
-                        className={`flex-1 p-4 rounded-lg flex items-center justify-center gap-2 transition-all active:scale-95 ${setupMode === 'manual' ? 'bg-yellow-400 text-black font-bold' : 'bg-gray-800 text-white hover:bg-gray-700'}`}
+                        className={`flex-1 min-w-0 min-h-14 p-2.5 sm:p-4 rounded-lg flex flex-col sm:flex-row items-center justify-center gap-2 text-sm transition-all active:scale-95 ${setupMode === 'manual' ? 'bg-yellow-400 text-black font-bold' : 'bg-gray-800 text-white hover:bg-gray-700'}`}
                     >
                         <LucideUsers /> Montagem Manual
                     </button>
                 </div>
             </fieldset>
 
-            <fieldset className="border border-gray-700 p-4 rounded-lg mb-6">
+            <fieldset className="border border-[#34423a] p-3 sm:p-4 rounded-xl mb-5">
                 <legend className="px-2 text-yellow-400 font-semibold">Configuração dos Times</legend>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
@@ -110,7 +110,7 @@ const MatchConfigView = ({
                             fallback={2}
                             value={numberOfTeams}
                             onChange={onChangeNumberOfTeams}
-                            className="w-full bg-gray-800 p-2 rounded text-white border border-gray-600 focus:border-yellow-500 focus:outline-none"
+                            className="w-full min-h-11 bg-gray-800 p-2 rounded-lg text-white border border-gray-600 focus:border-yellow-500 focus:outline-none"
                         />
                     </div>
                     {setupMode === 'auto' && (
@@ -119,7 +119,7 @@ const MatchConfigView = ({
                             <select
                                 value={drawType}
                                 onChange={(e) => onChangeDrawType(e.target.value)}
-                                className="w-full bg-gray-800 p-2 rounded text-white border border-gray-600 focus:border-yellow-500 focus:outline-none"
+                                className="w-full min-h-11 bg-gray-800 p-2 rounded-lg text-white border border-gray-600 focus:border-yellow-500 focus:outline-none"
                             >
                                 <option value="self">Overall Próprio</option>
                                 <option value="peer">Overall da Galera</option>

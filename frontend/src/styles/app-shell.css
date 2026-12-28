@@ -1,1 +1,109 @@
 @import './themes/index.css';
+
+/* Rei da Pelada — operational club UI, independently designed. */
+:root {
+  --rdp-surface: #19241f;
+  --rdp-panel: #141e19;
+  --rdp-border: #34423a;
+  --rdp-muted: #a2afa7;
+  --rdp-ink: #f5f7f4;
+}
+body.theme-champions {
+  --theme-accent-rgb: 246, 203, 88;
+  --theme-accent: #f6cb58;
+  --theme-accent-hover: #ffe294;
+  --theme-accent-fg: #171b15;
+  --theme-bg: #101a15;
+  --theme-bg-alt: #111a16;
+}
+body { color: var(--rdp-ink); }
+.rdp-shell { min-height: 100dvh; padding-top: env(safe-area-inset-top); background: var(--theme-bg); font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.rdp-header { border-bottom: 1px solid var(--rdp-border); background: var(--theme-bg); }
+.rdp-header-inner { max-width: 1180px; margin: 0 auto; min-height: 70px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 20px; }
+.rdp-brand { display: flex; align-items: center; gap: 8px; font-size: 19px; font-weight: 900; letter-spacing: -.055em; white-space: nowrap; }
+.rdp-brand img { width: 38px; height: 38px; object-fit: contain; }
+.rdp-brand-accent { color: var(--theme-accent); }
+.rdp-header-actions { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.rdp-group-switch { display: flex; align-items: center; gap: 8px; min-height: 44px; min-width: 0; padding: 6px 10px; border: 1px solid var(--rdp-border); border-radius: 10px; background: var(--rdp-panel); font-size: 13px; font-weight: 700; }
+.rdp-group-switch span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
+.rdp-group-switch img { object-fit: contain; width: 28px; height: 28px; border-radius: 5px; }
+.rdp-group-switch svg { flex-shrink: 0; color: var(--rdp-muted); }
+.rdp-profile-button { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; overflow: hidden; border-radius: 12px; background: var(--rdp-surface); border: 1px solid var(--rdp-border); color: var(--theme-accent); }
+.rdp-profile-button img { width: 100%; height: 100%; object-fit: cover; }
+.rdp-content { width: 100%; max-width: 1180px; margin: 0 auto; padding: 18px 20px 36px; }
+.rdp-desktop-nav { display: flex; align-items: stretch; gap: 6px; padding: 6px; margin-bottom: 26px; border: 1px solid var(--rdp-border); background: var(--rdp-panel); border-radius: 14px; }
+.rdp-desktop-nav button { min-width: 0; flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border-radius: 9px; padding: 6px; color: var(--rdp-muted); font-size: 13px; font-weight: 650; }
+.rdp-desktop-nav .rdp-nav-back { flex: 0 0 44px; }
+.rdp-desktop-nav button[aria-current="page"] { background: var(--theme-accent); color: var(--theme-accent-fg); }
+.rdp-bottom-nav { display: none; }
+.rdp-mobile-history { display: none; }
+.rdp-page-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
+.rdp-page-heading h2 { font-size: clamp(25px,4vw,36px); font-weight: 850; letter-spacing: -.04em; line-height: 1.15; }
+.rdp-page-heading p { margin-top: 4px; font-size: 13px; color: var(--rdp-muted); }
+.rdp-primary, .rdp-secondary { display: inline-flex; min-height: 46px; align-items: center; justify-content: center; gap: 8px; border-radius: 11px; padding: 10px 14px; font-size: 14px; font-weight: 750; transition: background-color .15s, border-color .15s; }
+.rdp-primary { background: var(--theme-accent); color: var(--theme-accent-fg); }
+.rdp-primary:hover:not(:disabled) { background: var(--theme-accent-hover); }
+.rdp-secondary { background: var(--rdp-surface); border: 1px solid var(--rdp-border); color: var(--rdp-ink); }
+.rdp-secondary:hover:not(:disabled) { border-color: var(--theme-accent); }
+.rdp-primary:disabled,.rdp-secondary:disabled { opacity: .5; }
+.rdp-shell button:focus-visible,.rdp-shell input:focus-visible,.rdp-shell select:focus-visible { outline: 2px solid var(--theme-accent); outline-offset: 3px; }
+.rdp-roster-filters { display: grid; grid-template-columns: minmax(0,1fr) minmax(130px,220px); gap: 10px; margin-bottom: 18px; }
+.rdp-search,.rdp-roster-filters select { min-height: 46px; border: 1px solid var(--rdp-border); border-radius: 10px; background: var(--rdp-panel); color: var(--rdp-ink); padding: 10px 12px; }
+.rdp-search { display:flex; align-items:center; gap:9px; color:var(--rdp-muted); }
+.rdp-search input { background: transparent; color: var(--rdp-ink); width: 100%; min-width: 0; }
+.rdp-player-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(220px,1fr)); gap: 14px; align-items: stretch; }
+.rdp-empty,.rdp-loading { background: var(--rdp-panel); border: 1px solid var(--rdp-border); border-radius: 14px; padding: 32px 16px; color: var(--rdp-muted); text-align: center; }
+.rdp-modal-loading { position: fixed; z-index: 70; inset: auto 16px calc(82px + env(safe-area-inset-bottom)); padding: 14px; background: var(--rdp-surface); border: 1px solid var(--rdp-border); border-radius: 12px; text-align: center; }
+.rdp-agenda { max-width: 1000px; margin: 0 auto; }
+.rdp-agenda-grid { display: grid; grid-template-columns: minmax(0,1.25fr) minmax(0,1fr); align-items: start; gap: 16px; }
+.rdp-event { position: relative; background: linear-gradient(145deg,#23553a,#142b20 70%); border: 1px solid #45674d; border-radius: 20px; overflow:hidden; padding: 20px; }
+.rdp-event > * { position:relative; z-index:1; }
+.rdp-event:before { content:""; position:absolute; top:10%; bottom:10%; right:-30px; width:140px; border:1px solid #bddec74a; border-radius: 90px 0 0 90px; }
+.rdp-event:after { content:""; position:absolute; top:35%; bottom:35%; right:0; width:60px; border:1px solid #bddec74a; border-right:0; }
+.rdp-event-title { font-size: clamp(22px,3vw,32px); letter-spacing: -.04em; line-height: 1.15; font-weight: 850; }
+.rdp-event-progress { height: 6px; width: 100%; border-radius: 20px; overflow: hidden; background: #0b1c13; }
+.rdp-event-progress > div { height:100%; background: #f6cb58; border-radius:inherit; }
+.rdp-panel { border: 1px solid var(--rdp-border); background:var(--rdp-panel); border-radius: 15px; overflow:hidden; }
+.rdp-attendance-heading { display:flex; align-items:center; justify-content:space-between; padding: 15px 16px; border-bottom: 1px solid var(--rdp-border); font-size:15px; font-weight: 750; }
+.rdp-attendance-count { color: var(--rdp-muted); font-size: 12px; font-weight: 600; }
+.rdp-player-card { height:100%; content-visibility:auto; contain-intrinsic-size:auto 340px; }
+.rdp-player-card img { object-position: center 35%; }
+.rdp-stat-entry { background:var(--rdp-panel); border:1px solid var(--rdp-border); border-radius: 8px; }
+@media(max-width: 767px) {
+ .rdp-header-inner { min-height:62px; padding:8px 12px; gap:8px; }
+ .rdp-brand { font-size:16px; gap:5px; }
+ .rdp-brand img { width:30px; height:30px; }
+ .rdp-group-switch { padding:6px 8px; max-width:124px; }
+ .rdp-group-switch img { display:none; }
+ .rdp-group-switch span { max-width:87px; }
+ .rdp-header-actions { gap:6px; }
+ .rdp-content { padding: 14px 12px calc(12px + env(safe-area-inset-bottom)); }
+ .rdp-desktop-nav { display:none; }
+ .rdp-bottom-nav { display:flex; position:fixed; z-index:50; left:0; right:0; bottom:0; padding:6px 4px calc(7px + env(safe-area-inset-bottom)); background:var(--theme-bg); border-top:1px solid var(--rdp-border); }
+ .rdp-bottom-nav button { flex:1; min-width:0; min-height:54px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; font-size:10px; font-weight:700; color:var(--rdp-muted); }
+ .rdp-tab-icon { height:27px; width:42px; display:grid; place-items:center; border-radius: 9px; }
+ .rdp-bottom-nav button[aria-current="page"] { color:var(--theme-accent); }
+ .rdp-bottom-nav button[aria-current="page"] .rdp-tab-icon { background:rgba(var(--theme-accent-rgb),.15); }
+ .rdp-mobile-history { display:flex; justify-content:flex-end; margin:-4px 0 8px; }
+ .rdp-mobile-history button { min-height:36px; color:var(--rdp-muted); font-size:12px; font-weight:650; padding:4px 2px; }
+ .rdp-mobile-history button.is-active { color:var(--theme-accent); }
+ .rdp-agenda-grid { grid-template-columns:1fr; gap:12px; }
+ .rdp-event { padding:17px; border-radius:16px; }
+ .rdp-player-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+ .rdp-roster-filters { grid-template-columns:1fr 1fr; gap:8px; }
+ .rdp-roster-filters select { min-width:0; font-size:12px; }
+ .rdp-page-heading { align-items:center; }
+}
+@media(max-width: 360px) { .rdp-brand { font-size:14px; } .rdp-group-switch { max-width:100px; } .rdp-profile-button { width:40px; height:40px; } .rdp-player-grid { grid-template-columns:1fr; } }
+@media(prefers-reduced-motion:reduce) { .rdp-shell *, .rdp-shell *::before, .rdp-shell *::after { scroll-behavior:auto!important; animation-duration:.01ms!important; transition-duration:.01ms!important; } }
+.rdp-rank-heading { display:flex; align-items:center; gap:14px; padding:18px 20px; background:linear-gradient(145deg,#275336,#16291d); border:1px solid #45674d; border-radius:16px; }
+.rdp-award-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(185px,1fr)); gap:10px; }
+.rdp-award-card { background:linear-gradient(155deg,#203c2a,#16251c); border:1px solid #354f3c; border-radius:12px; }
+.rdp-leaders { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px; }
+.rdp-leader { display:flex; align-items:center; gap:11px; min-width:0; padding:13px; border:1px solid var(--rdp-border); background:var(--rdp-panel); border-radius:13px; }
+.rdp-leader.is-first { background:#2c3923; border-color:#a78c47; }
+.rdp-period-tabs { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:6px; }
+body.theme-classic-dark { --rdp-surface:#1e293b; --rdp-panel:#172033; --rdp-border:#334155; --rdp-muted:#a9b9cc; }
+body.theme-aurora { --rdp-surface:#281b3b; --rdp-panel:#1c1329; --rdp-border:#49375e; --rdp-muted:#c2b5d2; }
+@media(max-width:600px) { .rdp-period-tabs { grid-template-columns:repeat(3,minmax(0,1fr)); } .rdp-award-grid {grid-template-columns:repeat(2,minmax(0,1fr));} .rdp-award-card { padding:12px; } .rdp-leaders { grid-template-columns:1fr; } }
+@media(max-width:360px) { .rdp-award-grid { grid-template-columns:1fr; } }

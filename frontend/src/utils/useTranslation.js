@@ -1,4 +1,4 @@
-import { useContext } from 'react';
+import { useCallback, useContext } from 'react';
 import { SettingsContext } from '../context/SettingsContext';
 import { translations } from './translations';
 
@@ -6,9 +6,9 @@ export const useTranslation = () => {
     const { preferences } = useContext(SettingsContext);
     const { language } = preferences;
 
-    const t = (key) => {
+    const t = useCallback((key) => {
         return translations[language]?.[key] || key;
-    };
+    }, [language]);
 
     return { t, language };
 };

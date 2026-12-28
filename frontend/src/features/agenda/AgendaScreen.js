@@ -5,11 +5,11 @@ import * as api from './agendaRepository';
 import {hasResumableSession,loadMatchFlowState,saveMatchFlowConfig} from '../matches/services/matchLocalStorage';
 
 const input='w-full rounded-xl bg-gray-950 border border-gray-700 text-white px-3 py-3 min-w-0';
-const secondary='rounded-xl px-3 py-3 border border-gray-700 bg-gray-800 font-semibold text-sm text-white disabled:opacity-50';
-const primary='rounded-xl px-4 py-3 bg-yellow-400 text-black font-bold disabled:opacity-50';
+const secondary='rdp-secondary';
+const primary='rdp-primary';
 const localDate = value => {const d=new Date(value);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);};
 const formatDate = value => new Date(value).toLocaleString('pt-BR',{weekday:'long',day:'2-digit',month:'long',hour:'2-digit',minute:'2-digit'});
-const Avatar=({player})=><span className="w-10 h-10 rounded-full overflow-hidden bg-gray-700 flex shrink-0 items-center justify-center text-xs font-extrabold text-yellow-200">{player?.photoURL?<img src={player.photoURL} alt="" className="h-full w-full object-cover"/>:(player?.name||'?').slice(0,2).toUpperCase()}</span>;
+const Avatar=({player})=><span className="w-10 h-10 rounded-full overflow-hidden bg-gray-700 flex shrink-0 items-center justify-center text-xs font-extrabold text-yellow-200">{player?.photoURL?<img src={player.photoURL} alt="" className="h-full w-full object-cover" loading="lazy" decoding="async"/>:(player?.name||'?').slice(0,2).toUpperCase()}</span>;
 
 export default function AgendaScreen({groupId,userId,groupName,players=[],isAdmin,onStartMatch}){
     const [events,setEvents]=useState([]);
@@ -31,6 +31,9 @@ export default function AgendaScreen({groupId,userId,groupName,players=[],isAdmi
     const profiles=useMemo(()=>new Map(players.map(p=>[p.id,p])),[players]);
     const attendance=useMemo(()=>buildAttendance(event||{capacity:0},rows,[...profiles.keys()]),[event,rows,profiles]);
     const own=rows.find(row=>row.playerId===userId);
+    const responded=new Set(rows.filter(row=>['confirmed','declined'].includes(row.status)).map(row=>row.playerId));
+    const pending=players.filter(player=>!responded.has(player.id));
+    const checkedIn=attendance.confirmed.concat(attendance.waiting).filter(row=>row.checkedInAt).length;
     const active=event?.status==='scheduled';
     const act=async(fn,message)=>{
         if (busy) return;
@@ -64,8 +67,8 @@ export default function AgendaScreen({groupId,userId,groupName,players=[],isAdmi
         <Avatar player={profiles.get(row.playerId)}/><div className="flex-1 min-w-0"><p className="font-semibold truncate">{profiles.get(row.playerId)?.name}</p><p className="text-xs text-gray-400">{row.checkedInAt?'Chegou ao campo':waiting?'Lista de espera':profiles.get(row.playerId)?.position||'Confirmado'}</p></div>
         {isAdmin&&active&&<button type="button" aria-label={'Check-in '+profiles.get(row.playerId)?.name} aria-pressed={Boolean(row.checkedInAt)} disabled={busy} onClick={()=>updateAttendance(row.playerId,'confirmed',!row.checkedInAt)} className={row.checkedInAt?'rounded-lg bg-emerald-950 text-emerald-300 p-2':'rounded-lg border border-gray-700 text-gray-300 p-2'}><LucideCheckCircle size={23}/></button>}
     </div>;
-    return <section className="max-w-3xl mx-auto text-white space-y-4">
-        <header className="flex justify-between items-end gap-3"><div><p className="text-xs uppercase tracking-wider text-yellow-400 font-bold">{groupName||'Seu grupo'}</p><h2 className="text-3xl font-black">Agenda</h2></div>{isAdmin&&<button onClick={()=>openForm()} className={primary+' flex items-center gap-2'}><LucidePlus size={18}/> Marcar pelada</button>}</header>
+    return <section className="rdp-agenda text-white space-y-4">
+        <header className="rdp-page-heading"><div><h2>Agenda</h2><p>{groupName||'Seu grupo'}</p></div>{isAdmin&&<button onClick={()=>openForm()} className={primary+' flex items-center gap-2'}><LucidePlus size={18}/> Marcar pelada</button>}</header>
         {error&&<div role="alert" className="rounded-xl bg-rose-950 border border-rose-700 text-rose-200 p-3 text-sm">{error}</div>}
         {notice&&<div role="status" className="rounded-xl bg-emerald-950 text-emerald-200 p-3 text-sm">{notice}</div>}
         {form&&<form onSubmit={submit} className="p-4 rounded-2xl border border-gray-700 bg-gray-900 space-y-3"><h3 className="font-bold text-lg">{form.id?'Alterar pelada':'Nova pelada'}</h3>
@@ -73,23 +76,25 @@ export default function AgendaScreen({groupId,userId,groupName,players=[],isAdmi
             <label className="block text-sm font-semibold">Local<input required maxLength={120} value={form.location} onChange={e=>setForm({...form,location:e.target.value})} placeholder="Nome do campo ou endereço" className={input}/></label>
             <label className="block text-sm font-semibold">Vagas<input type="number" min="2" max="200" required value={form.capacity} onChange={e=>setForm({...form,capacity:e.target.value})} className={input}/></label>
             <div className="flex gap-2"><button type="button" onClick={()=>setForm(null)} className={secondary+' flex-1'}>Cancelar</button><button disabled={busy} type="submit" className={primary+' flex-1'}>Salvar</button></div></form>}
-        {loading?<p className="text-gray-400 py-5">Carregando agenda…</p>:!event?<div className="rounded-2xl border border-gray-700 p-8 text-center bg-gray-900"><LucideCalendar size={42} className="mx-auto mb-4 text-yellow-400"/><h3 className="font-bold text-lg">Nenhuma pelada marcada</h3><p className="text-gray-400 mt-2 text-sm">As próximas partidas do grupo aparecerão aqui.</p></div>:<>
-            <article className="relative overflow-hidden rounded-3xl border border-emerald-800 bg-gradient-to-br from-[#102f26] to-[#111b19] p-5 sm:p-7 space-y-4">
-                <div className="pointer-events-none absolute right-0 top-0 h-full w-36 opacity-20 border-l border-white"><div className="absolute right-0 top-8 w-28 h-36 rounded-l-full border border-white"/><div className="absolute right-0 top-24 w-16 h-20 border border-white"/></div>
+        {loading?<p role="status" className="rdp-loading">Carregando agenda…</p>:!event?<div className="rdp-panel p-8 text-center"><LucideCalendar size={42} className="mx-auto mb-4 text-yellow-400"/><h3 className="font-bold text-lg">Nenhuma pelada marcada</h3><p className="text-gray-400 mt-2 text-sm">As próximas partidas do grupo aparecerão aqui.</p></div>:<div className="rdp-agenda-grid">
+            <div className="space-y-3"><article className="rdp-event space-y-4">
                 <div className="relative flex justify-between items-center gap-2"><span className="text-xs font-bold uppercase tracking-wide text-emerald-200">{active?'Próxima pelada':event.status==='completed'?'Pelada concluída':'Pelada cancelada'}</span><button aria-label="Compartilhar convite" className="p-2 rounded-full bg-white/10" onClick={share} disabled={busy}><LucideShare2 size={20}/></button></div>
-                <h3 className="relative text-2xl font-black capitalize leading-tight">{formatDate(event.startsAt)}</h3><p className="relative flex items-center gap-2 text-emerald-100"><LucideMapPin size={19}/>{event.location}</p>
-                <div className="relative grid grid-cols-3 gap-2 text-center"><div className="bg-black/30 rounded-xl p-3"><p className="text-2xl font-black tabular-nums">{attendance.confirmed.length}<span className="text-sm text-gray-400">/{event.capacity}</span></p><p className="text-xs text-gray-300">Confirmados</p></div><div className="bg-black/30 rounded-xl p-3"><p className="text-2xl font-black tabular-nums">{attendance.waiting.length}</p><p className="text-xs text-gray-300">Espera</p></div><div className="bg-black/30 rounded-xl p-3"><p className="text-2xl font-black tabular-nums">{rows.filter(r=>r.checkedInAt&&r.status==='confirmed').length}</p><p className="text-xs text-gray-300">Check-in</p></div></div>
+                <h3 className="rdp-event-title capitalize">{formatDate(event.startsAt)}</h3><p className="relative flex items-center gap-2 text-emerald-100"><LucideMapPin size={19}/>{event.location}</p>
+                <div className="rdp-event-progress" role="progressbar" aria-label="Vagas preenchidas" aria-valuemin={0} aria-valuemax={event.capacity} aria-valuenow={attendance.confirmed.length}><div style={{width:(attendance.confirmed.length/event.capacity*100)+'%'}}/></div>
+                <div className="relative grid grid-cols-3 gap-2 text-center"><div className="bg-black/30 rounded-xl p-3"><p className="text-2xl font-black tabular-nums">{attendance.confirmed.length}<span className="text-sm text-gray-400">/{event.capacity}</span></p><p className="text-xs text-gray-300">Confirmados</p></div><div className="bg-black/30 rounded-xl p-3"><p className="text-2xl font-black tabular-nums">{attendance.waiting.length}</p><p className="text-xs text-gray-300">Espera</p></div><div className="bg-black/30 rounded-xl p-3"><p className="text-2xl font-black tabular-nums">{checkedIn}</p><p className="text-xs text-gray-300">Check-in</p></div></div>
                 {active&&profiles.has(userId)&&<div className="relative flex gap-2"><button disabled={busy||Boolean(own?.checkedInAt)} aria-pressed={own?.status==='confirmed'} onClick={()=>updateAttendance(userId,'confirmed')} className={primary+' flex-1'}>{own?.status==='confirmed'?'Presença confirmada':'Confirmar presença'}</button><button disabled={busy||Boolean(own?.checkedInAt)} aria-pressed={own?.status==='declined'} onClick={()=>updateAttendance(userId,'declined')} className={secondary+' flex-1'}>Não vou</button></div>}
                 {isAdmin&&active&&<div className="relative flex gap-2"><button className={secondary+' flex-1 flex justify-center items-center gap-2'} onClick={()=>openForm(event)}><LucideEdit size={16}/> Alterar</button><button disabled={busy} className={secondary+' flex-1 text-rose-300'} onClick={()=>{if(window.confirm('Desmarcar esta pelada?'))void act(()=>api.cancelEvent({groupId,eventId:event.id}),'Pelada cancelada.');}}>Desmarcar</button></div>}
             </article>
-            <section className="rounded-2xl bg-gray-900 border border-gray-700 overflow-hidden"><h3 className="px-4 py-3 flex items-center gap-2 font-bold"><LucideUsers size={18} className="text-yellow-400"/> Lista de presença</h3>
+            {isAdmin&&active&&<div className="space-y-2"><button disabled={busy} onClick={prepare} className={primary+' w-full'}>{hasResumableSession(groupId)?'Retomar noite em andamento':'Preparar escalação e sortear times'}</button><p className="text-xs text-gray-400 text-center">Quem chegou tem prioridade no sorteio. Confirmações excedentes permanecem na espera.</p></div>}
+            </div>
+            <section className="rdp-panel"><h3 className="rdp-attendance-heading"><LucideUsers size={18} className="text-yellow-400"/> Lista de presença</h3>
                 {attendance.confirmed.length?attendance.confirmed.map(row=>renderRow(row)):<p className="p-4 text-sm text-gray-400">Nenhum jogador confirmou ainda.</p>}
                 {attendance.waiting.length>0&&<><h4 className="px-4 py-3 bg-gray-950 font-semibold text-amber-300 flex items-center gap-2"><LucideClock size={17}/> Lista de espera</h4>{attendance.waiting.map(row=>renderRow(row,true))}</>}
-                {!!attendance.declined.length&&<p className="px-4 py-3 text-xs text-gray-400">{attendance.declined.length} não irão.</p>}
+                <div className="grid grid-cols-2 border-t border-gray-700 text-sm"><div className="px-4 py-3"><span className="block text-gray-400 text-xs">Não vão</span><strong className="tabular-nums">{attendance.declined.length}</strong></div><div className="px-4 py-3 border-l border-gray-700"><span className="block text-gray-400 text-xs">Sem resposta</span><strong className="tabular-nums">{pending.length}</strong></div></div>
+                {isAdmin&&pending.length>0&&<details className="px-4 py-3 border-t border-gray-700"><summary className="cursor-pointer font-semibold text-sm">Ver quem ainda não respondeu</summary><ul className="mt-2 space-y-2 text-sm text-gray-300">{pending.map(player=><li key={player.id} className="flex items-center gap-2"><Avatar player={player}/>{player.name}</li>)}</ul></details>}
                 {isAdmin&&active&&<div className="p-3 border-t border-gray-700 flex gap-2"><select aria-label="Adicionar jogador" className={input+' flex-1'} value={addPlayerId} onChange={e=>setAddPlayerId(e.target.value)}><option value="">Adicionar jogador do elenco</option>{players.filter(player=>!rows.some(row=>row.playerId===player.id&&row.status==='confirmed')).map(player=><option key={player.id} value={player.id}>{player.name}</option>)}</select><button disabled={busy||!addPlayerId} onClick={()=>{void updateAttendance(addPlayerId,'confirmed');setAddPlayerId('');}} className={secondary}><LucidePlus size={20}/></button></div>}
             </section>
-            {isAdmin&&active&&<div className="space-y-2"><button disabled={busy} onClick={prepare} className={primary+' w-full'}>{hasResumableSession(groupId)?'Retomar noite em andamento':'Preparar escalação e sortear times'}</button><p className="text-xs text-gray-400 text-center">Quem chegou tem prioridade no sorteio. Confirmações excedentes permanecem na espera.</p></div>}
-        </>}
+        </div>}
         {events.length>0&&<div className="rounded-xl border border-gray-700 bg-gray-900 p-3"><label className="text-xs text-gray-400">Outras peladas<select aria-label="Outras peladas" value={event?.id||''} onChange={e=>setSelected(e.target.value)} className={input+' mt-1'}><option value="">Próxima pelada</option>{events.map(e=><option value={e.id} key={e.id}>{formatDate(e.startsAt)} · {e.status==='cancelled'?'Cancelada':e.status==='completed'?'Concluída':e.location}</option>)}</select></label></div>}
     </section>;
 }

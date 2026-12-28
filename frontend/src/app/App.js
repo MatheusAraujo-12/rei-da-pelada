@@ -1,26 +1,27 @@
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
+import AppHeader from './AppHeader';
+import { APP_VIEWS } from './views';
 
 import { useTranslation } from '../utils/useTranslation';
 import { useAppActions } from '../hooks/useAppActions';
 import { useAppBootstrap } from '../hooks/useAppBootstrap';
 import AppContent from './AppContent';
-import AppModals from './AppModals';
+const AppModals = lazy(() => import('./AppModals'));
 
 const App = () => {
     const { t } = useTranslation();
     const { state, setters } = useAppBootstrap();
     const actions = useAppActions({ state, setters, t });
+    const group = state.userGroups.find(item => item.id === state.activeGroupId);
+    const ready = state.user && !state.isLoading && !state.bootstrapError && state.playerProfile && group;
+    const hasModal = state.isPlayerModalOpen || state.playerToDelete || state.matchToDelete || state.sessionToDelete || state.groupToLeave || state.peerReviewPlayer || state.editingMatch;
 
     return (
-        <div className="app-bg min-h-[100dvh]" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
-            <header className="mb-1 sm:mb-6 flex flex-col items-center justify-center text-center pt-2 sm:pt-6 lg:pt-8">
-                <h1 className="text-xl sm:text-4xl lg:text-5xl font-black text-white uppercase tracking-widest" style={{ textShadow: '0 0 18px rgba(251,191,36,0.35)' }}>
-                    REI DA PELADA
-                </h1>
-            </header>
-            <div className="p-2 sm:p-6 lg:p-8">
-                <AppContent state={{ ...state, ...setters }} actions={actions} t={t} />
-                {state.user && !state.isLoading && !state.bootstrapError && <AppModals key={state.user.uid} state={state} setters={setters} actions={actions} t={t} />}
+        <div className="app-bg rdp-shell">
+            <AppHeader group={ready ? group : null} playerProfile={state.playerProfile} onGroups={()=>actions.navigateToView(APP_VIEWS.DASHBOARD)} onProfile={actions.openMyProfileModal}/>
+            <div className="rdp-content">
+                <Suspense fallback={<div className="rdp-loading" role="status">Carregando tela…</div>}><AppContent state={{ ...state, ...setters }} actions={actions} t={t} /></Suspense>
+                {state.user && !state.isLoading && !state.bootstrapError && !!hasModal && <Suspense fallback={<div className="rdp-modal-loading" role="status">Carregando…</div>}><AppModals key={state.user.uid} state={state} setters={setters} actions={actions} t={t} /></Suspense>}
             </div>
         </div>
     );

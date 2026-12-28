@@ -130,11 +130,11 @@ const GroupDashboard = ({ user, groupId, isAdmin, onCrestUpdated, t }) => {
     const crestUrl = groupData.crestURL || '';
 
     return (
-        <div className="relative overflow-hidden rounded-3xl border border-gray-700 bg-[#111111] p-6 sm:p-8 text-white shadow-[0_20px_60px_rgba(0,0,0,0.4)]">
+        <div className="rdp-panel max-w-4xl mx-auto p-4 sm:p-7 text-white">
             <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(251,191,36,0.05),transparent_55%)]" />
             <div className="relative space-y-8">
                 <div className="flex flex-col sm:flex-row sm:items-center gap-6">
-                    <div className="relative w-28 h-28 rounded-3xl border border-gray-700 bg-gray-900/80 flex items-center justify-center overflow-hidden shadow-[0_12px_32px_rgba(0,0,0,0.4)]">
+                    <div className="relative w-24 h-24 rounded-2xl border border-gray-700 bg-gray-900/80 flex items-center justify-center overflow-hidden shadow-[0_12px_32px_rgba(0,0,0,0.4)]">
                         {crestUrl ? (
                             <img src={crestUrl} alt={`${t('Escudo do grupo')} ${groupData.name}`} className="w-full h-full object-cover" />
                         ) : (

@@ -1,0 +1,41 @@
+import React, {Suspense,useState} from 'react';
+import {createRoot} from 'react-dom/client';
+import '../index.css';
+import '../styles/app-shell.css';
+import AppHeader from '../app/AppHeader';
+import AppBottomNav from '../app/AppBottomNav';
+import AppNavigation from '../app/AppNavigation';
+import {APP_VIEWS} from '../app/views';
+import AgendaScreen from '../features/agenda/AgendaScreen';
+import PlayersView from '../features/players/PlayersView';
+import HallOfFame from '../features/history/HallOfFame';
+import MatchConfigView from '../features/match/flow/MatchConfigView';
+import SessionHistoryList from '../features/history/SessionHistoryList';
+import MatchHistory from '../features/history/MatchHistory';
+import {players,group,matches} from './designPreviewFixtures';
+
+const t=key=>key;
+function Preview(){
+  const [view,setView]=useState(APP_VIEWS.AGENDA);
+  const [previous,setPrevious]=useState(APP_VIEWS.AGENDA);
+  const [notice,setNotice]=useState('');
+  const [mode,setMode]=useState('auto');
+  const [teamCount,setTeams]=useState(2);
+  const [draw,setDraw]=useState('self');
+  const [duration,setDuration]=useState(10);
+  const [teamSize,setTeamSize]=useState(5);
+  const [chosen,setChosen]=useState(()=>new Set(players.slice(0,8).map(p=>p.id)));
+  const navigate=next=>{setPrevious(view);setView(next);setNotice('');};
+  const previewNotice=()=>setNotice('Esta é uma prévia visual: nenhuma alteração é enviada ao servidor.');
+  const nav={currentView:view,previousView:previous,isAdminOfActiveGroup:true,onNavigate:navigate,onOpenSessions:()=>navigate(APP_VIEWS.SESSIONS),onBack:navigate,t};
+  let body;
+  if(view===APP_VIEWS.AGENDA)body=<AgendaScreen groupId={group.id} groupName={group.name} userId={players[0].id} players={players} isAdmin onStartMatch={()=>navigate(APP_VIEWS.MATCH)}/>;
+  else if(view===APP_VIEWS.PLAYERS)body=<PlayersView players={players} isAdminOfActiveGroup t={t} onAddPlayer={previewNotice} onEditPlayer={previewNotice} onDeletePlayer={previewNotice} onOpenPeerReview={previewNotice}/>;
+  else if(view===APP_VIEWS.HALL_OF_FAME)body=<HallOfFame players={players} matches={matches} t={t}/>;
+  else if(view===APP_VIEWS.MATCH)body=<MatchConfigView players={players} selectedPlayerIds={chosen} setupMode={mode} onSetupModeChange={setMode} numberOfTeams={teamCount} onChangeNumberOfTeams={setTeams} drawType={draw} onChangeDrawType={setDraw} matchDurationMin={duration} onChangeMatchDuration={setDuration} playersPerTeam={teamSize} onChangePlayersPerTeam={setTeamSize} onTogglePlayer={id=>setChosen(old=>{const next=new Set(old);if(next.has(id))next.delete(id);else next.add(id);return next;})} onProceed={previewNotice} t={t}/>;
+  else if(view===APP_VIEWS.SESSIONS)body=<SessionHistoryList sessions={[{id:'demo-session',date:{seconds:Math.floor(Date.now()/1000)-86400},players:players.slice(0,8).map(p=>p.id),matches}]} isAdmin t={t} onSelectSession={previewNotice} onDeleteSession={previewNotice}/>;
+  else if(view===APP_VIEWS.HISTORY)body=<MatchHistory matches={matches} t={t} onEditMatch={previewNotice} onDeleteMatch={previewNotice}/>;
+  else body=<section className="rdp-panel max-w-3xl mx-auto p-5"><h2 className="text-2xl font-black">{group.name}</h2><p className="mt-2 text-gray-400">{players.length} jogadores • Grupo de demonstração</p><div className="grid gap-2 mt-5">{players.map(p=><div key={p.id} className="flex items-center justify-between border-b border-gray-700 py-3"><strong>{p.name}</strong><span className="text-sm text-gray-400">{p.position}</span></div>)}</div></section>;
+  return <div className="app-bg rdp-shell"><AppHeader group={group} playerProfile={players[0]} onGroups={()=>navigate(APP_VIEWS.GROUP)} onProfile={previewNotice}/><div className="rdp-content"><div className="mb-3 text-xs text-gray-400 flex justify-between gap-2"><span>Prévia visual • Dados fictícios</span><button className="underline" onClick={()=>location.reload()}>Reiniciar demonstração</button></div><AppNavigation {...nav}/>{notice&&<div role="status" className="mb-4 p-3 rounded-lg bg-gray-800 text-sm text-gray-200">{notice}</div>}<div className="rdp-mobile-history"><button onClick={()=>navigate(APP_VIEWS.HISTORY)}>Histórico de partidas</button></div><main className="pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-0"><Suspense fallback={<div className="rdp-loading">Carregando tela...</div>}>{body}</Suspense></main><AppBottomNav {...nav}/></div></div>;
+}
+createRoot(document.getElementById('root')).render(<Preview/>);
