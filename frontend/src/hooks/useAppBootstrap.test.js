@@ -53,3 +53,27 @@ test('troca de conta não reaproveita informações nem callbacks da conta anter
   expect(result.current.state.userGroups).toEqual([]);
 });
 
+
+test('relogin com a mesma conta aguarda novas leituras antes de abrir o app',()=>{
+  const {result}=renderHook(useAppBootstrap);signIn();loadProfile();loadGroups();
+  const oldProfile=mock.profile;
+  act(()=>mock.auth(null));
+  signIn();
+  expect(result.current.state.isLoading).toBe(true);
+  expect(result.current.state.playerProfile).toBeNull();
+  expect(result.current.state.userGroups).toEqual([]);
+  act(()=>oldProfile({id:'u1',name:'Perfil antigo'}));
+  expect(result.current.state.isLoading).toBe(true);
+  loadGroups();loadProfile();
+  expect(result.current.state.currentView).toBe(APP_VIEWS.AGENDA);
+});
+
+test('voltar para uma conta anterior antes da leitura da outra nao reusa o estado antigo',()=>{
+  const {result}=renderHook(useAppBootstrap);signIn();loadProfile();loadGroups();
+  act(()=>mock.auth({uid:'u2'}));
+  signIn();
+  expect(result.current.state.isLoading).toBe(true);
+  expect(result.current.state.playerProfile).toBeNull();
+  loadProfile();loadGroups();
+  expect(result.current.state.isLoading).toBe(false);
+});
