@@ -1,0 +1,19 @@
+const millis = value => typeof value === 'number' ? value : typeof value?.toMillis === 'function' ? value.toMillis() : value?.seconds != null ? value.seconds * 1000 : Infinity;
+export const validateEvent = ({startsAt,location,capacity}, now=Date.now()) => {
+    if (!Number.isFinite(startsAt) || startsAt <= now) return 'Escolha um horário futuro.';
+    if (!location?.trim() || location.trim().length > 120) return 'Informe o local (até 120 caracteres).';
+    if (!Number.isInteger(capacity) || capacity < 2 || capacity > 200) return 'Informe entre 2 e 200 vagas.';
+    return null;
+};
+export const buildAttendance = (event, rows, validIds) => {
+    const valid = new Set(validIds);
+    const unique = new Map(rows.filter(row=>valid.has(row.playerId)).map(row=>[row.playerId,row]));
+    const ordered = [...unique.values()].sort((a,b)=>(millis(a.confirmedAt)-millis(b.confirmedAt)) || a.playerId.localeCompare(b.playerId));
+    const yes = ordered.filter(row=>row.status==='confirmed');
+    return {confirmed:yes.slice(0,event.capacity),waiting:yes.slice(event.capacity),declined:ordered.filter(row=>row.status==='declined')};
+};
+export const getDraftPlayerIds = ({confirmed,waiting}) => {
+    const rows=[...confirmed,...waiting];
+    const checked=rows.filter(row=>row.checkedInAt).sort((a,b)=>(millis(a.checkedInAt)-millis(b.checkedInAt))||a.playerId.localeCompare(b.playerId));
+    return [...new Set([...checked,...confirmed].map(row=>row.playerId))];
+};

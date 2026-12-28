@@ -1,15 +1,15 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+# frontend
+frontend/node_modules/
+frontend/build/
+frontend/dist/
+frontend/coverage/
 
-# dependencies
-/node_modules
-/.pnp
-.pnp.js
+# backend
+backend/functions/node_modules/
+backend/functions/.firebase/
 
-# testing
-/coverage
-
-# production
-/build
+# firebase and local tooling
+.firebase/
 
 # misc
 .DS_Store
@@ -17,7 +17,25 @@
 .env.development.local
 .env.test.local
 .env.production.local
-
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+firebase-debug.log
+firebase-debug.*.log
+.env
+*.keystore
+*.jks
+
+# Never commit Android signing and local machine configuration
+frontend/android/keystore.properties
+frontend/android/local.properties
+frontend/android/.gradle/
+frontend/android/.kotlin/
+frontend/android/app/build/
+frontend/android/app/src/main/assets/public/
+*.p12
+*.pem
+*.pfx
+**/serviceAccount*.json
+frontend/dist-history-preview/
+preview-server*.log

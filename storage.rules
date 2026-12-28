@@ -1,0 +1,30 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwnerUpload(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isValidImageUpload() {
+      return request.resource != null
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+
+    match /user_uploads/{userId}/{allPaths=**} {
+      allow read: if isAuthenticated();
+      allow create, update: if isOwnerUpload(userId) && isValidImageUpload();
+      allow delete: if isOwnerUpload(userId);
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

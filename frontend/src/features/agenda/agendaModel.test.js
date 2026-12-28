@@ -1,0 +1,23 @@
+import * as model from './agendaModel';
+test('confirmações são ordenadas sem duplicar jogadores, com excedentes na espera',()=>{
+  expect(typeof model.buildAttendance).toBe('function');
+  const result=model.buildAttendance({capacity:2},[
+    {playerId:'c',status:'confirmed',confirmedAt:30},
+    {playerId:'a',status:'confirmed',confirmedAt:10},
+    {playerId:'b',status:'confirmed',confirmedAt:20},
+    {playerId:'d',status:'declined',confirmedAt:5},
+  ],['a','b','c','d']);
+  expect(result.confirmed.map(x=>x.playerId)).toEqual(['a','b']);
+  expect(result.waiting.map(x=>x.playerId)).toEqual(['c']);
+  expect(result.declined.map(x=>x.playerId)).toEqual(['d']);
+});
+test('sorteio usa quem fez check-in antes dos que ainda não chegaram',()=>{
+  expect(typeof model.getDraftPlayerIds).toBe('function');
+  const rows={confirmed:[{playerId:'a'},{playerId:'b',checkedInAt:30}],waiting:[{playerId:'c',checkedInAt:20}]};
+  expect(model.getDraftPlayerIds(rows)).toEqual(['c','b','a']);
+});
+test('evento exige data futura, local e capacidade válida',()=>{
+  expect(typeof model.validateEvent).toBe('function');
+  expect(model.validateEvent({startsAt:100,location:'Campo',capacity:10},200)).not.toBeNull();
+  expect(model.validateEvent({startsAt:300,location:'Campo',capacity:10},200)).toBeNull();
+});

@@ -1,0 +1,249 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function changedOnly(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+
+    function changedAny(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasAny(keys);
+    }
+
+    function optionalString(data, key, maxLength) {
+      let value = data.get(key, null);
+      return value == null || (value is string && value.size() <= maxLength);
+    }
+
+    function getGroup(groupId) {
+      return get(/databases/$(database)/documents/groups/$(groupId)).data;
+    }
+
+    function isGroupMember(groupId) {
+      return isAuthenticated() &&
+        request.auth.uid in getGroup(groupId).get('members', []);
+    }
+
+    function isGroupAdmin(groupId) {
+      let group = getGroup(groupId);
+      return isAuthenticated() && (
+        request.auth.uid == group.createdBy ||
+        request.auth.uid in group.get('admins', [])
+      );
+    }
+
+    function isValidUserDocument(userId) {
+      return isOwner(userId)
+        && request.resource.data.keys().hasOnly([
+          'email',
+          'groupIds',
+          'createdAt',
+          'updatedAt',
+          'displayName',
+          'photoURL'
+        ])
+        && (
+          !request.resource.data.keys().hasAny(['email']) ||
+          request.resource.data.email == request.auth.token.email
+        )
+        && (
+          !request.resource.data.keys().hasAny(['groupIds']) ||
+          (
+            request.resource.data.groupIds is list &&
+            request.resource.data.groupIds.size() <= 100
+          )
+        )
+        && optionalString(request.resource.data, 'displayName', 80)
+        && optionalString(request.resource.data, 'photoURL', 2048);
+    }
+
+    function isValidGroupDocument(data) {
+      return data.keys().hasOnly([
+          'name',
+          'createdBy',
+          'createdAt',
+          'members',
+          'admins',
+          'crestURL',
+          'crestUpdatedAt'
+        ])
+        && data.name is string
+        && data.name.size() > 0
+        && data.name.size() <= 80
+        && data.createdBy is string
+        && data.members is list
+        && data.members.size() > 0
+        && data.members.size() <= 200
+        && (
+          !data.keys().hasAny(['admins']) ||
+          (data.admins is list && data.admins.size() <= 50)
+        )
+        && optionalString(data, 'crestURL', 2048);
+    }
+
+    function isValidGroupCreate() {
+      return isAuthenticated()
+        && isValidGroupDocument(request.resource.data)
+        && request.resource.data.createdBy == request.auth.uid
+        && request.auth.uid in request.resource.data.members;
+    }
+
+    function isJoiningGroup() {
+      return isAuthenticated()
+        && isValidGroupDocument(request.resource.data)
+        && !(request.auth.uid in resource.data.get('members', []))
+        && request.auth.uid in request.resource.data.get('members', [])
+        && changedOnly(['members'])
+        && request.resource.data.get('members', []).size() == resource.data.get('members', []).size() + 1
+        && request.resource.data.get('members', []).hasAll(resource.data.get('members', []));
+    }
+
+    function isLeavingGroup() {
+      return isAuthenticated()
+        && isValidGroupDocument(request.resource.data)
+        && request.auth.uid in resource.data.get('members', [])
+        && !(request.auth.uid in request.resource.data.get('members', []))
+        && changedOnly(['members'])
+        && request.resource.data.get('members', []).size() == resource.data.get('members', []).size() - 1
+        && resource.data.get('members', []).hasAll(request.resource.data.get('members', []));
+    }
+
+    function isCreatorManagingGroup() {
+      return isAuthenticated()
+        && request.auth.uid == resource.data.createdBy
+        && isValidGroupDocument(request.resource.data)
+        && !changedAny(['createdBy', 'createdAt']);
+    }
+
+    function isAdminUpdatingGroupProfile(groupId) {
+      return isGroupAdmin(groupId)
+        && isValidGroupDocument(request.resource.data)
+        && changedOnly(['name', 'crestURL', 'crestUpdatedAt']);
+    }
+
+    function isValidFeedbackCreate() {
+      return request.resource.data.keys().hasOnly(['ratings', 'mvp', 'createdAt'])
+        && request.resource.data.get('ratings', {}) is map
+        && optionalString(request.resource.data, 'mvp', 128);
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create, update: if isValidUserDocument(userId);
+      allow delete: if false;
+    }
+
+    match /players/{playerId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isOwner(playerId);
+      allow delete: if false;
+    }
+
+    match /groups/{groupId} {
+      allow get: if isAuthenticated();
+      allow list: if false;
+      allow create: if isValidGroupCreate();
+      allow update: if isCreatorManagingGroup()
+        || isAdminUpdatingGroupProfile(groupId)
+        || isJoiningGroup()
+        || isLeavingGroup();
+      allow delete: if isAuthenticated() && request.auth.uid == resource.data.createdBy;
+
+      match /players/{playerId} {
+        allow read: if isGroupMember(groupId);
+        allow create: if isGroupMember(groupId) && (
+          isGroupAdmin(groupId) ||
+          isOwner(playerId) ||
+          request.resource.data.createdBy == request.auth.uid
+        );
+        allow update: if isGroupAdmin(groupId) || isOwner(playerId);
+        allow delete: if isGroupAdmin(groupId);
+      }
+
+      match /matches/{matchId} {
+        allow read: if isGroupMember(groupId);
+        allow write: if isGroupAdmin(groupId);
+      }
+
+      match /liveMatches/{matchId} {
+        allow read: if isGroupMember(groupId);
+        allow create, update: if isGroupAdmin(groupId)
+          && !exists(/databases/$(database)/documents/groups/$(groupId)/matches/$(matchId));
+        allow delete: if isGroupAdmin(groupId);
+      }
+      match /scheduledEvents/{eventId} {
+        function validEvent() {
+          let data = request.resource.data;
+          return data.keys().hasOnly(['startsAt','location','capacity','status','createdBy','createdAt','updatedAt','sessionId'])
+            && data.startsAt is int && data.startsAt > 0
+            && data.location is string && data.location.size() > 0 && data.location.size() <= 120
+            && data.capacity is int && data.capacity >= 2 && data.capacity <= 200
+            && data.status in ['scheduled','cancelled','completed']
+            && data.updatedAt == request.time;
+        }
+        allow read: if isGroupMember(groupId);
+        allow create: if isGroupAdmin(groupId) && validEvent()
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.status == 'scheduled';
+        allow update: if isGroupAdmin(groupId) && validEvent()
+          && resource.data.status == 'scheduled'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['startsAt','location','capacity','status','updatedAt','sessionId']);
+        allow delete: if false;
+
+        match /attendance/{playerId} {
+          function validAttendance() {
+            let data = request.resource.data;
+            return data.keys().hasOnly(['status','confirmedAt','checkedInAt','updatedAt'])
+              && data.status in ['confirmed','declined'] && data.updatedAt == request.time
+              && (data.status == 'confirmed' ? data.confirmedAt is timestamp : data.get('confirmedAt',null) == null)
+              && (data.get('checkedInAt',null) == null || (data.checkedInAt is timestamp && data.status == 'confirmed'))
+              && exists(/databases/$(database)/documents/groups/$(groupId)/players/$(playerId))
+              && get(/databases/$(database)/documents/groups/$(groupId)/scheduledEvents/$(eventId)).data.status == 'scheduled';
+          }
+          function validNewConfirmation() {
+            return request.resource.data.status != 'confirmed' || request.resource.data.confirmedAt == request.time;
+          }
+          function validConfirmationUpdate() {
+            return request.resource.data.status != 'confirmed'
+              || (resource.data.status == 'confirmed'
+                ? request.resource.data.confirmedAt == resource.data.confirmedAt
+                : request.resource.data.confirmedAt == request.time);
+          }
+          allow read: if isGroupMember(groupId);
+          allow create: if isGroupMember(groupId) && validAttendance() && validNewConfirmation()
+            && (isGroupAdmin(groupId) || (request.auth.uid == playerId && request.resource.data.get('checkedInAt',null) == null));
+          allow update: if isGroupMember(groupId) && validAttendance() && validConfirmationUpdate()
+            && (isGroupAdmin(groupId) || (request.auth.uid == playerId
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','confirmedAt','updatedAt'])));
+          allow delete: if false;
+        }
+      }
+      match /sessions/{sessionId} {
+        allow read: if isGroupMember(groupId);
+        allow create, update, delete: if isGroupAdmin(groupId);
+
+        match /feedback/{feedbackId} {
+          allow read: if isGroupMember(groupId);
+          allow create: if isGroupMember(groupId)
+            && feedbackId == request.auth.uid
+            && isValidFeedbackCreate();
+          allow update, delete: if false;
+        }
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,70 +1,66 @@
-# Getting Started with Create React App
+# Rei da Pelada
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+Base reorganizada para separar frontend e backend serverless, reduzir acoplamento do React com Firebase e preparar a migracao gradual de regras criticas para Firebase Functions.
 
-## Available Scripts
+## Estrutura
 
-In the project directory, you can run:
+```text
+.
+├── backend/
+│   └── functions/
+├── frontend/
+│   ├── public/
+│   └── src/
+│       ├── app/
+│       ├── components/
+│       ├── context/
+│       ├── features/
+│       ├── hooks/
+│       ├── services/
+│       │   ├── api/
+│       │   └── repositories/
+│       ├── styles/
+│       └── utils/
+├── firebase.json
+├── firestore.indexes.json
+├── firestore.rules
+├── storage.rules
+└── netlify.toml
+```
 
-### `npm start`
+## Frontend
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+Instalacao e execucao local:
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+```bash
+cd frontend
+npm install
+npm run dev
+```
 
-### `npm test`
+Build local:
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+```bash
+cd frontend
+npm run build
+```
 
-### `npm run build`
+O deploy no Netlify usa o arquivo `netlify.toml` na raiz com `base = "frontend"`.
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+## Backend
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+Estrutura inicial preparada para Firebase Functions:
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+```bash
+cd backend/functions
+npm install
+```
 
-### `npm run eject`
+As Functions contêm comandos de partidas, estatísticas e progressão. Valide funções e regras em um projeto Firebase separado antes do deploy.
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+## Firebase
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+Os arquivos `firebase.json`, `firestore.rules`, `firestore.indexes.json` e `storage.rules` foram adicionados para centralizar a configuracao do monorepo.
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+As regras fazem parte desta versão e precisam ser homologadas com contas de teste antes de serem publicadas. Consulte HOMOLOGACAO-2026-12-28.md.
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)

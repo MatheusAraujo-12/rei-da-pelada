@@ -1,0 +1,100 @@
+import {getEditableMatchPlayers} from './editMatchStatsModel';
+export const RANKING_METRICS = [
+    { key: 'goals', label: 'Gols', award: 'Artilheiro', unit: 'gols' },
+    { key: 'assists', label: 'Assistências', award: 'Garçom', unit: 'assistências' },
+    { key: 'tackles', label: 'Desarmes', award: 'Muralha', unit: 'desarmes' },
+    { key: 'saves', label: 'Defesas', award: 'Paredão', unit: 'defesas' },
+    { key: 'dribbles', label: 'Dribles', award: 'Driblador', unit: 'dribles' },
+    { key: 'failures', label: 'Falhas', award: 'Bola Murcha', unit: 'falhas' },
+    { key: 'ownGoals', label: 'Gols contra', unit: 'gols contra' },
+    { key: 'yellowCards', label: 'Amarelos', unit: 'amarelos' },
+    { key: 'redCards', label: 'Vermelhos', unit: 'vermelhos' },
+];
+
+export const getMatchDate = match => {
+    for (const value of [match?.date, match?.endedAt]) {
+        if (value == null) continue;
+        let date;
+        try {
+            if (typeof value.toDate === 'function') date = value.toDate();
+            else if (typeof value.seconds === 'number') date = new Date(value.seconds * 1000 + (value.nanoseconds || 0) / 1e6);
+            else if (value instanceof Date) date = value;
+            else if (typeof value === 'string' || typeof value === 'number') date = new Date(value);
+        } catch { continue; }
+        if (date instanceof Date && Number.isFinite(date.getTime())) return date;
+    }
+    return null;
+};
+
+export const dayKey = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
+export const filterMatchesByPeriod = (matches = [], period, now = new Date()) => {
+    const year = now.getFullYear();
+    const month = now.getMonth();
+    let start = new Date(year, month, now.getDate());
+    if (period === 'week') start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+    else if (period === 'month') start = new Date(year, month, 1);
+    else if (period === 'quarter') start = new Date(year, Math.floor(month / 3) * 3, 1);
+    else if (period === 'semester') start = new Date(year, Math.floor(month / 6) * 6, 1);
+    else if (period === 'year') start = new Date(year, 0, 1);
+    else if (period === 'all') return matches.filter(match => !!getMatchDate(match));
+    return matches.filter(match => {
+        const date = getMatchDate(match);
+        return date && date >= start && date <= now;
+    });
+};
+
+const safeCount = value => Number.isFinite(Number(value)) ? Math.max(0, Math.floor(Number(value))) : 0;
+
+export const aggregateRankings = (players = [], matches = []) => {
+    const profiles = new Map(players.filter(p => p?.id != null).map(p => [String(p.id), p]));
+    const totals = new Map();
+    const days = new Map();
+    const ensure = (container, id, stats, participants) => {
+        if (!container.has(id)) {
+            const profile = profiles.get(id) || participants.get(id) || {};
+            container.set(id, {
+                id, name: profile.name || stats?.playerName || stats?.name || 'Jogador',
+                photoURL: profile.photoURL || profile.avatarURL || stats?.photoURL || null,
+                position: profile.position || profile.detailedPosition || stats?.position || '',
+                ...Object.fromEntries(RANKING_METRICS.map(metric => [metric.key, 0])),
+            });
+        }
+        return container.get(id);
+    };
+    for (const match of matches) {
+        const date = getMatchDate(match);
+        if (!date) continue;
+        const key = dayKey(date);
+        if (!days.has(key)) days.set(key, new Map());
+        const participants = new Map([...(match.teams?.teamA || []), ...(match.teams?.teamB || [])].filter(p => p?.id != null).map(p => [String(p.id), p]));
+        const fullRoster = Boolean(match.teams?.teamA?.length && match.teams?.teamB?.length);
+        const verified = new Set(getEditableMatchPlayers(match, players).map(player => player.id));
+        for (const [id, stats] of Object.entries(match.playerStats || {})) {
+            if (fullRoster && !verified.has(id)) continue;
+            if (!fullRoster && !verified.has(id) && !profiles.has(id)) continue;
+            const values = RANKING_METRICS.map(metric => [metric.key, safeCount(stats?.[metric.key])]);
+            if (!values.some(([, value]) => value > 0)) continue;
+            const total = ensure(totals, id, stats, participants);
+            const daily = ensure(days.get(key), id, stats, participants);
+            for (const [metric, value] of values) {
+                total[metric] += value;
+                daily[metric] += value;
+            }
+        }
+    }
+    return { totals: [...totals.values()], days: [...days.entries()].sort(([a], [b]) => b.localeCompare(a)).map(([date, records]) => ({date, players: [...records.values()]})) };
+};
+
+export const rankByMetric = (players = [], key) => {
+    if (!RANKING_METRICS.some(metric => metric.key === key)) return [];
+    let lastValue = null;
+    let rank = 0;
+    return players.filter(player => player[key] > 0)
+        .sort((a, b) => b[key] - a[key] || a.name.localeCompare(b.name) || a.id.localeCompare(b.id))
+        .map((player, index) => {
+            if (player[key] !== lastValue) rank = index + 1;
+            lastValue = player[key];
+            return {...player, rank, value: player[key]};
+        });
+};
