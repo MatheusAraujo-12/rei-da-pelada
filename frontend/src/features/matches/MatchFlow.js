@@ -1,3 +1,4 @@
+import {useTranslation as useUiTranslation} from '../../utils/useTranslation';
 import {showAppAlert} from '../../components/AppNoticeHost';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { LucideX } from 'lucide-react';
@@ -18,6 +19,8 @@ import BenchConfigModal from './components/BenchConfigModal';
 
 // Deep clone helper (usa structuredClone quando disponível)
 const MatchFlow = ({ players, groupId, currentUserId, onMatchEnd, onSessionEnd, t }) => {
+    const {t:tr,language:uiLocale}=useUiTranslation();
+
     const scheduledEventId = useRef(loadMatchFlowState(groupId).config?.scheduledEventId || null);
     const [step, setStep] = useState('config');
     const [selectedPlayerIds, setSelectedPlayerIds] = useState(new Set());
@@ -516,7 +519,7 @@ const MatchFlow = ({ players, groupId, currentUserId, onMatchEnd, onSessionEnd, 
         const teamLabel = fixedTeamOptions.find((option) => option.index === teamIndex)?.label || `Time ${teamLetter}`;
         return (
             <div className="rdp-team-card">
-                <h3 className="rdp-team-card-title"><span>{teamLetter}</span>{teamLabel}<small>{team.filter(Boolean).length}</small></h3>
+                <h3 className="rdp-team-card-title"><span>{teamLetter}</span>{tr(teamLabel)}<small>{team.filter(Boolean).length}</small></h3>
                 <ul className="space-y-2">
                     {team.filter(p => p).map(p => {
                         const avatar = p.photoURL || p.avatarURL || null;
@@ -537,7 +540,7 @@ const MatchFlow = ({ players, groupId, currentUserId, onMatchEnd, onSessionEnd, 
                                     <div className="flex items-center gap-2">
                                         <select value={teamIndex} onChange={(e) => handleMovePlayer(p, teamIndex, parseInt(e.target.value))} className="bg-gray-700 text-white text-xs rounded p-1 border-0">
                                             {fixedTeamOptions.map((option) => (
-                                                <option key={option.index} value={option.index}>{option.label}</option>
+                                                <option key={option.index} value={option.index}>{tr(option.label)}</option>
                                             ))}
                                         </select>
                                         <button onClick={() => handleRemovePlayer(p, teamIndex)} className="text-red-500 hover:text-red-400 p-1"><LucideX size={14} /></button>
@@ -549,8 +552,8 @@ const MatchFlow = ({ players, groupId, currentUserId, onMatchEnd, onSessionEnd, 
                 </ul>
                 {isEditModeActive && teamIndex > 1 && (
                     <div className="flex justify-center gap-2 mt-3">
-                        <button onClick={() => handleSetPlayingTeam('A', teamIndex)} className="text-xs bg-gray-700 hover:bg-yellow-400 hover:text-black py-1 px-2 rounded">Definir como Time A</button>
-                        <button onClick={() => handleSetPlayingTeam('B', teamIndex)} className="text-xs bg-gray-700 hover:bg-yellow-400 hover:text-black py-1 px-2 rounded">Definir como Time B</button>
+                        <button onClick={() => handleSetPlayingTeam('A', teamIndex)} className="text-xs bg-gray-700 hover:bg-yellow-400 hover:text-black py-1 px-2 rounded">{tr("Definir como Time A")}</button>
+                        <button onClick={() => handleSetPlayingTeam('B', teamIndex)} className="text-xs bg-gray-700 hover:bg-yellow-400 hover:text-black py-1 px-2 rounded">{tr("Definir como Time B")}</button>
                     </div>
                 )}
             </div>

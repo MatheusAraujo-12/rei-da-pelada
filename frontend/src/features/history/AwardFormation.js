@@ -1,3 +1,4 @@
+import {useTranslation as useUiTranslation} from '../../utils/useTranslation';
 import React, {useState} from 'react';
 import {LucideShare2} from 'lucide-react';
 import {rankByMetric,RANKING_METRICS} from './hallOfFameStats';
@@ -9,19 +10,21 @@ const award = (day,key) => ({
 });
 
 function AwardSlot({item}) {
+    const {t:tr,language:uiLocale}=useUiTranslation();
+
     return <div className="rdp-formation-slot">
-        <span className="rdp-formation-award">{item.award}</span>
+        <span className="rdp-formation-award">{tr(item.award)}</span>
         {item.winners.length ? <div className="rdp-formation-winners">
             {item.winners.map(p=><div className="rdp-formation-player" key={p.id}>
                 <span className="rdp-formation-avatar">{initials(p.name)}{p.photoURL&&<img src={p.photoURL} alt="" loading="lazy" decoding="async" onError={e=>{e.currentTarget.style.display="none";}}/>}</span>
-                <strong>{p.name}</strong><small>{p.value} {item.unit}</small><small className="rdp-formation-position">{p.position}</small>
+                <strong>{p.name}</strong><small>{p.value} {tr(item.unit)}</small><small className="rdp-formation-position">{tr(p.position)}</small>
             </div>)}
-        </div> : <small className="rdp-formation-empty">Sem registros</small>}
-        {item.winners.length>1&&<span className="rdp-tie">Empate</span>}
+        </div> : <small className="rdp-formation-empty">{tr("Sem registros")}</small>}
+        {item.winners.length>1&&<span className="rdp-tie">{tr("Empate")}</span>}
     </div>;
 }
 
-async function drawShareImage({attack, midfield, keeper, low, date, groupName}) {
+async function drawShareImage({attack, midfield, keeper, low, date, groupName,tr}) {
     // Keep the same fixed positions as the on-screen formation. Ties grow
     // vertically, never pushing other awards away from their assigned slots.
     const W=1080, pad=50, center=W/2, colWidth=285;
@@ -35,7 +38,7 @@ async function drawShareImage({attack, midfield, keeper, low, date, groupName}) 
     };
     ctx.fillStyle='#0b1710';ctx.fillRect(0,0,W,canvas.height);
     txt('REI DA PELADA',pad,58,24,'#f6cb58','800','left');
-    txt('Destaques da pelada',pad,123,53,'#fff','900','left');
+    txt(tr('Destaques da pelada'),pad,123,53,'#fff','900','left');
     txt((groupName?groupName+'  •  ':'')+date,pad,170,25,'#b0c5b7','600','left');
     const top=205,bottom=top+height;
     ctx.fillStyle='#235a38';ctx.fillRect(pad,top,W-2*pad,height);
@@ -56,9 +59,9 @@ async function drawShareImage({attack, midfield, keeper, low, date, groupName}) 
     };
     const drawSlot=(item,x,y,w,negative=false)=>{
         const accent=negative?'#f2b78b':'#f6cb58';
-        txt(item.award,x,y+37,31,accent,'900','center',w-10);
-        if(item.winners.length>1)txt('Empate',x,y+61,18,accent,'600');
-        if(!item.winners.length){txt('Sem registros',x,y+122,22,'#c4d3c7','600','center',w-16);return;}
+        txt(tr(item.award),x,y+37,31,accent,'900','center',w-10);
+        if(item.winners.length>1)txt(tr('Empate'),x,y+61,18,accent,'600');
+        if(!item.winners.length){txt(tr('Sem registros'),x,y+122,22,'#c4d3c7','600','center',w-16);return;}
         item.winners.forEach((p,j)=>{
             const cardY=y+74+j*198;
             const cardWidth=Math.min(w-16,208);
@@ -66,7 +69,7 @@ async function drawShareImage({attack, midfield, keeper, low, date, groupName}) 
             ctx.beginPath();ctx.arc(x,cardY+49,34,0,Math.PI*2);ctx.fillStyle='#102218';ctx.fill();ctx.strokeStyle=accent;ctx.lineWidth=3;ctx.stroke();
             txt(initials(p.name),x,cardY+58,27,accent,'800');
             txt(p.name,x,cardY+112,27,'#fff','800','center',cardWidth-16);
-            txt(p.value+' '+item.unit,x,cardY+140,20,'#dce7dd','700','center',cardWidth-16);
+            txt(p.value+' '+tr(item.unit),x,cardY+140,20,'#dce7dd','700','center',cardWidth-16);
         });
     };
     let y=top+16;
@@ -77,10 +80,12 @@ async function drawShareImage({attack, midfield, keeper, low, date, groupName}) 
     y+=heights[1];
     drawSlot(keeper,center,y,colWidth);
     drawSlot(low,W-pad-140,y,256,true);
-    txt('Destaques por fundamento • Empates preservados',center,canvas.height-27,20,'#b0c5b7');
+    txt(tr('Destaques por fundamento • Empates preservados'),center,canvas.height-27,20,'#b0c5b7');
     return canvas.toDataURL('image/png');
 }
 export default function AwardFormation({day,date,groupName}) {
+    const {t:tr,language:uiLocale}=useUiTranslation();
+
     const [status,setStatus]=useState('');
     const [busy,setBusy]=useState(false);
     const attack=award(day,'goals');
@@ -90,9 +95,9 @@ export default function AwardFormation({day,date,groupName}) {
     const share=async()=>{
         setBusy(true);setStatus('');
         try {
-            const dataUrl=await drawShareImage({attack,midfield,keeper,low,date,groupName});
+            const dataUrl=await drawShareImage({attack,midfield,keeper,low,date,groupName,tr});
             const {shareReportImages}=await import('../../native/reportSharing');
-            const result=await shareReportImages({title:'Destaques da pelada',text:'Rei da Pelada • '+date,images:[{filename:'destaques-'+day.date+'.png',dataUrl}]});
+            const result=await shareReportImages({title:tr('Destaques da pelada'),text:'Rei da Pelada • '+date,images:[{filename:'destaques-'+day.date+'.png',dataUrl}]});
             if(result.method==='download')setStatus('Imagem baixada. Você pode enviar pelo WhatsApp.');
         } catch(e){if(e?.name!=='AbortError')setStatus('Não foi possível compartilhar a imagem. Tente novamente.');}
         finally{setBusy(false);}
@@ -101,15 +106,15 @@ export default function AwardFormation({day,date,groupName}) {
         <div className="rdp-pitch">
             <div className="rdp-pitch-markings" aria-hidden="true"><i/><b/><em/></div>
             <div className="rdp-pitch-row rdp-pitch-attack">
-                <span className="rdp-pitch-line-label">ATAQUE</span>
+                <span className="rdp-pitch-line-label">{tr("ATAQUE")}</span>
                 <div className="rdp-pitch-slots is-single"><AwardSlot item={attack}/></div>
             </div>
             <div className="rdp-pitch-row rdp-pitch-midfield">
-                <span className="rdp-pitch-line-label">MEIO-CAMPO</span>
+                <span className="rdp-pitch-line-label">{tr("MEIO-CAMPO")}</span>
                 <div className="rdp-pitch-slots is-pair">{midfield.map(item=><AwardSlot item={item} key={item.key}/>)}</div>
             </div>
             <div className="rdp-pitch-row rdp-pitch-goal">
-                <span className="rdp-pitch-line-label">GOL</span>
+                <span className="rdp-pitch-line-label">{tr("GOL")}</span>
                 <div className="rdp-pitch-bottom">
                     <div className="rdp-keeper-slot"><AwardSlot item={keeper}/></div>
                     <div className="rdp-formation-low"><AwardSlot item={low}/></div>
@@ -117,9 +122,9 @@ export default function AwardFormation({day,date,groupName}) {
             </div>
         </div>
         <div className="rdp-formation-share">
-            <p className="text-xs text-gray-400">Um jogador pode aparecer em mais de uma conquista.</p>
-            <button type="button" onClick={share} disabled={busy} className="rdp-primary"><LucideShare2 size={19}/>{busy?'Preparando…':'Compartilhar escalação'}</button>
-            {status&&<p role="status" className="text-xs text-yellow-200">{status}</p>}
+            <p className="text-xs text-gray-400">{tr("Um jogador pode aparecer em mais de uma conquista.")}</p>
+            <button type="button" onClick={share} disabled={busy} className="rdp-primary"><LucideShare2 size={19}/>{busy?tr("Preparando…"):tr("Compartilhar escalação")}</button>
+            {status&&<p role="status" className="text-xs text-yellow-200">{tr(status)}</p>}
         </div>
     </div>;
 }

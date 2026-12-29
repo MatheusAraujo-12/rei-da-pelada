@@ -1,9 +1,11 @@
+import {useTranslation} from '../../utils/useTranslation';
 import React, { useState, useEffect } from 'react';
 import { LucideTrash2 } from 'lucide-react';
 import countParticipants from '../matches/utils/countParticipants';
 import {sessionDateLabel,sessionTitle} from './sessionAdminModel';
 
 const SessionHistoryList = ({ sessions, onSelectSession, onDeleteSession, isAdmin, t }) => {
+    const {language:uiLocale}=useTranslation();
     const [selectedIds, setSelectedIds] = useState(new Set());
 
     // Remove seleções que não existem mais na lista
@@ -92,7 +94,7 @@ const SessionHistoryList = ({ sessions, onSelectSession, onDeleteSession, isAdmi
                         className="rdp-history-card flex-grow text-left hover:border-yellow-500 transition-all"
                     >
                         <p className="font-bold text-xl text-white">
-                            {sessionTitle(session)} · {sessionDateLabel(session)}
+                            {sessionTitle(session)} · {sessionDateLabel(session,undefined,uiLocale)}
                         </p>
                         <p className="text-sm text-gray-400">{getParticipantCount(session)} {t('presentes')}{session.location?' · '+session.location:''}</p>
                     </button>

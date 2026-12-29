@@ -1,3 +1,4 @@
+import {useTranslation as useUiTranslation} from '../../utils/useTranslation';
 import {showAppAlert} from '../../components/AppNoticeHost';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import * as authApi from '../../services/api/authApi';
@@ -28,6 +29,8 @@ const getReportTheme = () => {
 };
 
 const SessionReportDetail = ({ session, onBack, isAdmin = false, onEditMatch, players = [], onSaveAdmin, initialVoting = false, t = (s) => s }) => {
+    const {t:tr,language:uiLocale}=useUiTranslation();
+
   const [matchesDetails, setMatchesDetails] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isVotingOpen, setIsVotingOpen] = useState(false);
@@ -338,7 +341,7 @@ const SessionReportDetail = ({ session, onBack, isAdmin = false, onEditMatch, pl
           @media print { button { display: none; } }
         </style></head><body>`);
 
-      const titleDate = sessionDate || new Date().toLocaleDateString('pt-BR');
+      const titleDate = sessionDate || new Date().toLocaleDateString(uiLocale);
       htmlParts.push(`<h1>Relatório da sessão de ${titleDate}</h1>`);
 
       const matches = Array.isArray(matchesDetails) ? matchesDetails : [];
@@ -832,7 +835,7 @@ const SessionReportDetail = ({ session, onBack, isAdmin = false, onEditMatch, pl
       <div className="relative space-y-10">
       <header className="text-center space-y-3">
         <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-yellow-400">{sessionTitle(session)}</h2>
-        <p className="text-lg text-gray-300">{sessionDate}{session.location?' · '+session.location:''}</p><p className="text-sm text-gray-400">{attendanceIds(session).length} presentes · {matchesDetails.length} partidas</p>
+        <p className="text-lg text-gray-300">{sessionDate}{session.location?' · '+session.location:''}</p><p className="text-sm text-gray-400">{attendanceIds(session).length}{" "+tr("presentes ·")+" "}{matchesDetails.length}{" "+tr("partidas")}</p>
       </header>
 
       {isAdmin&&onSaveAdmin&&<SessionAdminPanel session={session} players={players} matches={matchesDetails} loading={loading} onEditMatch={onEditMatch} onSave={onSaveAdmin} onLoadContext={()=>sessionApi.getSessionAdminContext({groupId:session.groupId,sessionId:session.id})}/>}
@@ -841,22 +844,20 @@ const SessionReportDetail = ({ session, onBack, isAdmin = false, onEditMatch, pl
           onClick={handleOpenVoting}
           disabled={loading || isVotingDeadlinePassed || hasCurrentUserVoted || !participants.some(p=>p.id===currentUserUid)}
           className="rounded-lg bg-yellow-400 hover:bg-yellow-300 px-5 py-2 font-semibold text-black shadow-lg transition-colors disabled:opacity-60 active:scale-95"
-        >
-          Votar
-        </button>
+        >{tr("Votar")}</button>
         {votingCountdownText && (
-          <p className="w-full text-center text-xs text-gray-300">{votingCountdownText}{votingDeadline && !isVotingDeadlinePassed ? ` (encerra em ${votingDeadline.toLocaleString('pt-BR')})` : ''}</p>
+          <p className="w-full text-center text-xs text-gray-300">{votingCountdownText}{votingDeadline && !isVotingDeadlinePassed ? ` (encerra em ${votingDeadline.toLocaleString(uiLocale)})` : ''}</p>
         )}
         {hasCurrentUserVoted && (
-          <p className="w-full text-center text-xs text-gray-300">Voce ja votou nesta sessao.</p>
+          <p className="w-full text-center text-xs text-gray-300">{tr("Voce ja votou nesta sessao.")}</p>
         )}
         <button
           onClick={shareReport}
           disabled={loading}
           className="flex h-12 w-12 items-center justify-center rounded-full bg-yellow-400 hover:bg-yellow-300 text-black shadow-lg transition-transform hover:-translate-y-0.5 disabled:opacity-60 active:scale-95"
-          aria-label="Compartilhar relatorio"
+          aria-label={tr("Compartilhar relatorio")}
         >
-          <span className="sr-only">Compartilhar relatorio</span>
+          <span className="sr-only">{tr("Compartilhar relatorio")}</span>
           <svg
             viewBox="0 0 24 24"
             fill="none"
@@ -875,30 +876,30 @@ const SessionReportDetail = ({ session, onBack, isAdmin = false, onEditMatch, pl
       </div>
 
       {loading ? (
-        <div className="text-center text-gray-300">Carregando estatisticas...</div>
+        <div className="text-center text-gray-300">{tr("Carregando estatisticas...")}</div>
       ) : (
         <div className="grid gap-6 xl:grid-cols-2">
           <section className="rdp-legacy-page relative overflow-hidden p-4 sm:p-5 space-y-4">
             <span className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-yellow-400 to-transparent" />
-            <h3 className="text-3xl font-bold text-white text-center">Estatisticas da partida</h3>
+            <h3 className="text-3xl font-bold text-white text-center">{tr("Estatisticas da partida")}</h3>
             {calculatedStats.length === 0 ? (
-              <p className="text-center text-gray-300">Sem estatisticas registradas.</p>
+              <p className="text-center text-gray-300">{tr("Sem estatisticas registradas.")}</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left min-w-[860px]">
                   <thead className="bg-gray-900 text-white uppercase text-sm">
                     <tr>
-                      <th className="p-3 text-left">Jogador</th>
+                      <th className="p-3 text-left">{tr("Jogador")}</th>
                       <th className="p-3 text-center">V</th>
                       <th className="p-3 text-center">E</th>
                       <th className="p-3 text-center">D</th>
-                      <th className="p-3 text-center">Gols</th>
-                      <th className="p-3 text-center">Contra</th>
-                      <th className="p-3 text-center">Assist.</th>
-                      <th className="p-3 text-center">Dribles</th>
-                      <th className="p-3 text-center">Desarmes</th>
-                      <th className="p-3 text-center">Defesas</th>
-                      <th className="p-3 text-center">Falhas</th>
+                      <th className="p-3 text-center">{tr("Gols")}</th>
+                      <th className="p-3 text-center">{tr("Contra")}</th>
+                      <th className="p-3 text-center">{tr("Assist.")}</th>
+                      <th className="p-3 text-center">{tr("Dribles")}</th>
+                      <th className="p-3 text-center">{tr("Desarmes")}</th>
+                      <th className="p-3 text-center">{tr("Defesas")}</th>
+                      <th className="p-3 text-center">{tr("Falhas")}</th>
                     </tr>
                   </thead>
                   <tbody className="bg-gray-800/60">
@@ -925,15 +926,15 @@ const SessionReportDetail = ({ session, onBack, isAdmin = false, onEditMatch, pl
 
           <section className="rdp-legacy-page relative overflow-hidden p-4 sm:p-5 space-y-4">
             <span className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-yellow-400 to-transparent" />
-            <h3 className="text-3xl font-bold text-white text-center">Notas dos jogadores</h3>
+            <h3 className="text-3xl font-bold text-white text-center">{tr("Notas dos jogadores")}</h3>
             <div className="text-center text-base text-gray-300 space-y-1">
               <div>
                 <span className="text-gray-300">MVP(s): </span>
                 <span className="font-bold text-yellow-400">
-                  {votingSummary.mvpNames && votingSummary.mvpNames.length > 0 ? votingSummary.mvpNames.join(', ') : 'Sem votos'}
+                  {votingSummary.mvpNames && votingSummary.mvpNames.length > 0 ? votingSummary.mvpNames.join(', ') : tr("Sem votos")}
                 </span>
                 {votingSummary.totalMvpVotes > 0 && (
-                  <span className="text-gray-300"> ({votingSummary.totalMvpVotes} voto(s))</span>
+                  <span className="text-gray-300"> ({votingSummary.totalMvpVotes}{" "+tr("voto(s))")}</span>
                 )}
               </div>
             </div>
@@ -942,9 +943,9 @@ const SessionReportDetail = ({ session, onBack, isAdmin = false, onEditMatch, pl
                 <table className="w-full text-left min-w-[520px]">
                   <thead className="bg-gray-900 text-white uppercase text-sm">
                     <tr>
-                      <th className="p-3 text-left">Jogador</th>
-                      <th className="p-3 text-center">Media</th>
-                      <th className="p-3 text-center">Votos</th>
+                      <th className="p-3 text-left">{tr("Jogador")}</th>
+                      <th className="p-3 text-center">{tr("Media")}</th>
+                      <th className="p-3 text-center">{tr("Votos")}</th>
                     </tr>
                   </thead>
                   <tbody className="bg-gray-800/60">
@@ -959,7 +960,7 @@ const SessionReportDetail = ({ session, onBack, isAdmin = false, onEditMatch, pl
                 </table>
               </div>
             ) : (
-              <p className="text-center text-gray-300">Sem notas registradas.</p>
+              <p className="text-center text-gray-300">{tr("Sem notas registradas.")}</p>
             )}
           </section>
         </div>
@@ -967,10 +968,10 @@ const SessionReportDetail = ({ session, onBack, isAdmin = false, onEditMatch, pl
 
       {session.matchIds && session.matchIds.length > 0 && (
         <div className="space-y-4">
-          <h3 className="text-3xl font-bold text-white text-center">Resultados das partidas</h3>
+          <h3 className="text-3xl font-bold text-white text-center">{tr("Resultados das partidas")}</h3>
           <div className="space-y-3 max-h-96 overflow-y-auto p-1">
             {loading ? (
-              <p className="text-center text-gray-400">Carregando partidas...</p>
+              <p className="text-center text-gray-400">{tr("Carregando partidas...")}</p>
             ) : (
               matchesDetails.map((match, index) => {
                 let scoreA = Number(match?.score?.teamA);
@@ -1048,12 +1049,10 @@ const SessionReportDetail = ({ session, onBack, isAdmin = false, onEditMatch, pl
                 const statFor = (pid) => playerStats[pid] || deriveFromEvents(pid);
                 return (
                   <div key={match.id || index} className="rounded-lg border border-gray-600 bg-gray-800/60 p-3 text-center">
-                    <div className="flex items-center justify-between gap-2"><p className="text-sm uppercase tracking-wide text-gray-300">Partida {index + 1}</p>{isAdmin && onEditMatch && <button type="button" onClick={() => onEditMatch(match)} className="rounded-lg border border-amber-500/50 px-3 py-1.5 text-xs font-bold text-amber-300">Editar estatísticas</button>}</div>
-                    <p className="font-bold text-xl text-white">
-                      Time A <span className="mx-2 text-2xl text-yellow-400">{scoreA}</span>
+                    <div className="flex items-center justify-between gap-2"><p className="text-sm uppercase tracking-wide text-gray-300">{tr("Partida")+" "}{index + 1}</p>{isAdmin && onEditMatch && <button type="button" onClick={() => onEditMatch(match)} className="rounded-lg border border-amber-500/50 px-3 py-1.5 text-xs font-bold text-amber-300">{tr("Editar estatísticas")}</button>}</div>
+                    <p className="font-bold text-xl text-white">{tr("Time A")+" "}<span className="mx-2 text-2xl text-yellow-400">{scoreA}</span>
                       vs
-                      <span className="mx-2 text-2xl text-yellow-400">{scoreB}</span> Time B
-                    </p>
+                      <span className="mx-2 text-2xl text-yellow-400">{scoreB}</span>{" "+tr("Time B")}</p>
                     <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-4 text-left">
                       <div>
                         <h5 className="text-xs uppercase tracking-[0.35em] text-gray-300 mb-1">{t('Time A')}</h5>
@@ -1106,15 +1105,11 @@ const SessionReportDetail = ({ session, onBack, isAdmin = false, onEditMatch, pl
         <button
           onClick={handlePrintSessionReport}
           className="rounded-lg bg-yellow-400 hover:bg-yellow-300 px-6 py-2 font-semibold text-black shadow-lg transition-transform hover:-translate-y-0.5 active:scale-95"
-        >
-          Imprimir Relatório da Sessão
-        </button>
+        >{tr("Imprimir Relatório da Sessão")}</button>
         <button
           onClick={onBack}
           className="rounded-lg border border-gray-700 bg-gray-800 hover:border-yellow-400 hover:text-yellow-400 px-6 py-2 font-semibold text-white shadow-lg transition-transform hover:-translate-y-0.5 active:scale-95"
-        >
-          Voltar para o Historico de Sessoes
-        </button>
+        >{tr("Voltar para o Historico de Sessoes")}</button>
       </div>
 
       <PostSessionVotingModal

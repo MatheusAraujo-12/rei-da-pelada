@@ -1,3 +1,4 @@
+import {useTranslation as useUiTranslation} from '../../../utils/useTranslation';
 import React from 'react';
 import { LucideEdit, LucideShieldCheck, LucideUndo, LucideFileText } from 'lucide-react';
 
@@ -27,16 +28,18 @@ const PrePostGameView = ({
     renderTeamCard = () => null,
     t = (s) => s,
 }) => {
+    const {t:tr,language:uiLocale}=useUiTranslation();
+
     const renderWaitingTeams = () => waitingTeamEntries.map(({players, index}, idx) => (
         <div key={index} className="flex flex-col gap-2 items-center">
             {renderTeamCard(players, index)}
             {isEditModeActive && (
                 <div className="flex gap-2 mt-2">
-                    <button aria-label="Subir na fila" onClick={() => onReorderQueue(idx, 'up')} disabled={idx === 0}
+                    <button aria-label={tr("Subir na fila")} onClick={() => onReorderQueue(idx, 'up')} disabled={idx === 0}
                         className="bg-gray-700 p-2 rounded-full hover:bg-blue-600 disabled:opacity-50 active:scale-95 transition-all">
                         <LucideUndo className="w-4 h-4 transform rotate-90" />
                     </button>
-                    <button aria-label="Descer na fila" onClick={() => onReorderQueue(idx, 'down')} disabled={idx === waitingTeamEntries.length - 1}
+                    <button aria-label={tr("Descer na fila")} onClick={() => onReorderQueue(idx, 'down')} disabled={idx === waitingTeamEntries.length - 1}
                         className="bg-gray-700 p-2 rounded-full hover:bg-blue-600 disabled:opacity-50 active:scale-95 transition-all">
                         <LucideUndo className="w-4 h-4 transform -rotate-90" />
                     </button>
@@ -47,19 +50,17 @@ const PrePostGameView = ({
     return (
         <div className="rdp-prepost text-center rounded-2xl p-4 sm:p-8">
             <h2 className="text-2xl sm:text-3xl font-bold text-yellow-400 mb-2">
-                {isEditModeActive ? 'Modo de Edição' : (step === 'post_game' ? 'Fim da Partida' : 'Próxima Partida')}
+                {isEditModeActive ? tr("Modo de Edição") : (step === 'post_game' ? tr("Fim da Partida") : tr("Próxima Partida"))}
             </h2>
             <p className="text-gray-400 mb-6">
-                {isEditModeActive ? 'Organize os jogadores e os próximos times.' : 'Visualize os times ou inicie a Próxima partida.'}
+                {isEditModeActive ? tr("Organize os jogadores e os próximos times.") : tr("Visualize os times ou inicie a Próxima partida.")}
             </p>
             {step === 'pre_game' && (matchHistory || []).length === 0 && (
                 <div className="flex justify-center mb-4">
                     <button
                         onClick={onBackToConfig}
                         className="bg-gray-700 hover:bg-gray-600 text-white font-bold py-2 px-6 rounded-lg active:scale-95 transition-all"
-                    >
-                        Voltar para Configurar
-                    </button>
+                    >{tr("Voltar para Configurar")}</button>
                 </div>
             )}
             <div className="rdp-match-management flex flex-wrap justify-center gap-2 mb-6">
@@ -84,15 +85,13 @@ const PrePostGameView = ({
                         onClick={() => onToggleEditMode(true)}
                         className="bg-blue-600 hover:bg-blue-500 text-white font-bold py-2 px-6 rounded-lg flex items-center gap-2 active:scale-95 transition-all"
                     >
-                        <LucideEdit className="w-4 h-4" /> Editar Partida
-                    </button>
+                        <LucideEdit className="w-4 h-4" />{" "+tr("Editar Partida")}</button>
                 ) : (
                     <button
                         onClick={() => onToggleEditMode(false)}
                         className="bg-green-600 hover:bg-green-500 text-white font-bold py-2 px-6 rounded-lg flex items-center gap-2 active:scale-95 transition-all"
                     >
-                        <LucideShieldCheck className="w-4 h-4" /> Salvar Alterações
-                    </button>
+                        <LucideShieldCheck className="w-4 h-4" />{" "+tr("Salvar Alterações")}</button>
                 )}
             </div>
             <div className="rdp-prepost-teams mb-6">
@@ -100,7 +99,7 @@ const PrePostGameView = ({
                 <div className="rdp-versus">VS</div>
                 {teamB.length > 0 ? renderTeamCard(teamB, 1) : (
                     <div className="rdp-team-card flex items-center justify-center">
-                        <h3 className="text-yellow-400 font-bold text-xl">Sem desafiantes</h3>
+                        <h3 className="text-yellow-400 font-bold text-xl">{tr("Sem desafiantes")}</h3>
                     </div>
                 )}
             </div>
@@ -133,7 +132,7 @@ const PrePostGameView = ({
                     {showBenchPanel && (
                         <div className="mx-auto max-w-3xl rounded-xl border border-yellow-500/30 bg-[#111111]/95 p-4 shadow-2xl mb-6">
                             <div className="flex items-center justify-between mb-3">
-                                <h3 className="text-sm font-bold text-yellow-300">Jogadores disponíveis</h3>
+                                <h3 className="text-sm font-bold text-yellow-300">{tr("Jogadores disponíveis")}</h3>
                                 <button
                                     onClick={onToggleBenchPanel}
                                     className="text-slate-300 hover:text-white active:scale-95 transition-all"
@@ -143,7 +142,7 @@ const PrePostGameView = ({
                             </div>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 {benchPlayers.length === 0 ? (
-                                    <p className="text-xs text-slate-400">Nenhum jogador disponível.</p>
+                                    <p className="text-xs text-slate-400">{tr("Nenhum jogador disponível.")}</p>
                                 ) : (
                                     benchPlayers.map(p => {
                                         const avatar = p.photoURL || p.avatarURL || null;
@@ -172,7 +171,7 @@ const PrePostGameView = ({
                                                         {allTeams.slice(0, benchIndex).map((_, idx) => {
                                                             const label = `Time ${String.fromCharCode(65 + idx)}`;
                                                             return (
-                                                                <option key={idx} value={idx}>{label}</option>
+                                                                <option key={idx} value={idx}>{tr(label)}</option>
                                                             );
                                                         })}
                                                     </select>
@@ -189,7 +188,7 @@ const PrePostGameView = ({
             )}
             {waitingTeamEntries.length > 0 && (
                 <div className="mb-6">
-                    <h3 className="text-xl font-bold text-gray-400 mb-4">Times na Fila</h3>
+                    <h3 className="text-xl font-bold text-gray-400 mb-4">{tr("Times na Fila")}</h3>
                     <div className="flex flex-wrap gap-4 justify-center">
                         {renderWaitingTeams()}
                     </div>
@@ -200,15 +199,11 @@ const PrePostGameView = ({
                     onClick={onStartNextMatch}
                     disabled={!teamB || teamB.length === 0}
                     className="bg-yellow-400 hover:bg-yellow-300 text-black font-bold py-3 px-8 rounded-lg text-lg disabled:bg-gray-600 disabled:text-gray-400 disabled:cursor-not-allowed active:scale-95 transition-all"
-                >
-                    Começar Próxima Partida
-                </button>
+                >{tr("Começar Próxima Partida")}</button>
                 <button
                     onClick={onForceEndSession}
                     className="bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded-lg text-lg active:scale-95 transition-all"
-                >
-                    Encerrar Pelada
-                </button>
+                >{tr("Encerrar Pelada")}</button>
             </div>
         </div>
     );

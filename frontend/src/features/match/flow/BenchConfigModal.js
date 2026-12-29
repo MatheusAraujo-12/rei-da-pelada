@@ -1,3 +1,4 @@
+import {useTranslation as useUiTranslation} from '../../../utils/useTranslation';
 import React, { useState, useEffect } from 'react';
 
 const BenchConfigModal = ({
@@ -8,6 +9,8 @@ const BenchConfigModal = ({
     onSave = () => {},
     t = (s) => s,
 }) => {
+    const {t:tr,language:uiLocale}=useUiTranslation();
+
     const [localSelection, setLocalSelection] = useState(new Set());
 
     useEffect(() => {
@@ -31,11 +34,11 @@ const BenchConfigModal = ({
     };
 
     return (
-        <div className="rdp-dialog-overlay rdp-dialog-sheet fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-label="Configurar banco de reservas">
+        <div className="rdp-dialog-overlay rdp-dialog-sheet fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-label={tr("Configurar banco de reservas")}>
             <div className="rdp-dialog rdp-dialog-legacy w-full max-w-3xl rounded-2xl border border-yellow-500/30 bg-[#111111]/95 p-6 shadow-2xl">
                 <div className="flex items-center justify-between mb-4">
                     <h3 className="text-lg font-bold text-yellow-300">{t('Configurar Banco de Reservas')}</h3>
-                    <button aria-label="Fechar janela"  onClick={onClose} className="rdp-dialog-close text-slate-300 hover:text-white active:scale-95 transition-all">X</button>
+                    <button aria-label={tr("Fechar janela")}  onClick={onClose} className="rdp-dialog-close text-slate-300 hover:text-white active:scale-95 transition-all">X</button>
                 </div>
                 <p className="text-sm text-slate-300 mb-4">
                     {t('Selecione quem ficará sempre no banco de reservas antes de iniciar a partida.')}

@@ -1,3 +1,5 @@
+import {uiTranslations} from './uiTranslations';
+import {additionalTranslations} from './additionalTranslations';
 export const translations = {
     'pt-BR': {
         'Salvar preferências': 'Salvar preferências',
@@ -762,3 +764,7 @@ export const translations = {
         'Apagar Sessão': 'Eliminar sesión',
     }
 };
+
+for(const language of Object.keys(additionalTranslations))Object.assign(translations[language],additionalTranslations[language]);
+
+for(const [pt,en,es] of uiTranslations){translations['pt-BR'][pt]=pt;translations['en-US'][pt]=en;translations['es-ES'][pt]=es;}

@@ -1,3 +1,4 @@
+import {useTranslation as useUiTranslation} from '../../../utils/useTranslation';
 import React from 'react';
 
 const BenchPanel = ({
@@ -7,17 +8,19 @@ const BenchPanel = ({
     onClose = () => {},
     t,
 }) => {
+    const {t:tr,language:uiLocale}=useUiTranslation();
+
     if (!isOpen) return null;
 
     return (
         <div className="rdp-side-panel fixed right-3 left-3 sm:left-auto sm:w-80 top-20 bottom-24 z-[60] rounded-xl border border-yellow-500/30 bg-[#111111]/95 p-4 overflow-hidden shadow-2xl">
             <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm font-bold text-yellow-300">Jogadores disponíveis</h3>
-                <button onClick={onClose} aria-label="Fechar reservas" className="rdp-dialog-close">×</button>
+                <h3 className="text-sm font-bold text-yellow-300">{tr("Jogadores disponíveis")}</h3>
+                <button onClick={onClose} aria-label={tr("Fechar reservas")} className="rdp-dialog-close">×</button>
             </div>
             <div className="h-[calc(100%-2rem)] overflow-y-auto space-y-2 pr-1">
                 {benchPlayers.length === 0 ? (
-                    <p className="text-xs text-slate-400">Nenhum jogador disponA-vel.</p>
+                    <p className="text-xs text-slate-400">{tr("Nenhum jogador disponA-vel.")}</p>
                 ) : (
                     benchPlayers.map((p) => (
                         <div key={p.id} className="flex items-center justify-between gap-2 rounded-lg border border-yellow-500/20 bg-gray-800/40 px-3 py-2">

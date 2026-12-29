@@ -1,3 +1,4 @@
+import {useTranslation as useUiTranslation} from '../../utils/useTranslation';
 import React from 'react';
 import { LucideX, LucideGoal, LucideHandshake, LucideMove, LucideShield, LucideReplace, LucideFrown, LucideHand, LucideFlag, LucideArrowLeftRight, LucideChevronRight } from 'lucide-react';
 
@@ -5,6 +6,8 @@ const initials = name => (name || '?').trim().split(/\s+/).slice(0, 2).map(word 
 export const MatchPlayerAvatar = ({player}) => <span className="rdp-action-avatar">{initials(player?.name)}{player?.photoURL || player?.avatarURL ? <img src={player.photoURL || player.avatarURL} alt="" onError={e=>{e.currentTarget.style.display='none';}}/> : null}</span>;
 
 const PlayerActionModal = ({ isOpen, onClose, player, onStat, onSubstitute, onSwap, onGoal, t }) => {
+    const {t:tr,language:uiLocale}=useUiTranslation();
+
     if (!isOpen || !player) return null;
     const groups = [
         { title: 'Lances da partida', actions: [
@@ -25,17 +28,17 @@ const PlayerActionModal = ({ isOpen, onClose, player, onStat, onSubstitute, onSw
             ...(onSwap ? [{label:'Trocar de time', icon:LucideArrowLeftRight, action:onSwap, tone:'team'}] : [])
         ] }
     ];
-    return <div className="rdp-dialog-overlay rdp-dialog-sheet fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={'Registrar evento de '+player.name}>
+    return <div className="rdp-dialog-overlay rdp-dialog-sheet fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={tr("Registrar evento de")+" "+player.name}>
         <div className="rdp-dialog rdp-action-dialog">
             <header className="rdp-action-header">
                 <MatchPlayerAvatar player={player}/>
-                <div className="rdp-action-header-text"><small>Registrar evento</small><h2>{player.name}</h2><p>{player.detailedPosition || player.position || 'Jogador'}</p></div>
-                <button type="button" onClick={onClose} aria-label="Fechar ações" className="rdp-dialog-close"><LucideX size={22}/></button>
+                <div className="rdp-action-header-text"><small>{tr("Registrar evento")}</small><h2>{player.name}</h2><p>{player.detailedPosition || player.position || tr("Jogador")}</p></div>
+                <button type="button" onClick={onClose} aria-label={tr("Fechar ações")} className="rdp-dialog-close"><LucideX size={22}/></button>
             </header>
             <div className="rdp-action-body">{groups.map(group=><section key={group.title}>
-                <h3>{group.title}</h3>
+                <h3>{tr(group.title)}</h3>
                 <div className="rdp-action-grid">{group.actions.map(({label,icon:Icon,action,tone})=><button type="button" key={label} data-tone={tone} onClick={action} className="rdp-event-action">
-                    <span className="rdp-event-action-icon"><Icon size={22} strokeWidth={2.1}/></span><span>{label}</span><LucideChevronRight className="rdp-event-action-chevron" size={15}/>
+                    <span className="rdp-event-action-icon"><Icon size={22} strokeWidth={2.1}/></span><span>{tr(label)}</span><LucideChevronRight className="rdp-event-action-chevron" size={15}/>
                 </button>)}</div>
             </section>)}</div>
         </div>

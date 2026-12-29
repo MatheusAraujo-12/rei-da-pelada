@@ -1,3 +1,4 @@
+import {useTranslation} from '../../utils/useTranslation';
 import React,{useEffect,useState} from 'react';
 import * as sessionApi from '../../services/api/sessionApi';
 import EvaluationCard from './EvaluationCard';
@@ -15,13 +16,14 @@ const sessionEnd=session=> {
 };
 
 function PendingCard({groupId,userId,session,deadline,onEvaluate}){
+    const {language:uiLocale}=useTranslation();
     const [pending,setPending]=useState(false);
     useEffect(()=>{
         setPending(false);
         return sessionApi.subscribeToOwnSessionFeedback({groupId,sessionId:session.id,userId,onChange:exists=>setPending(!exists),onError:error=>{setPending(false);console.error('Não foi possível consultar avaliação:',error);}});
     },[groupId,session.id,userId]);
     if(!pending)return null;
-    return <EvaluationCard sessionName={new Date(sessionEnd(session)).toLocaleDateString('pt-BR')} deadline={new Date(deadline)} onEvaluate={()=>onEvaluate(session)}/>;
+    return <EvaluationCard sessionName={new Date(sessionEnd(session)).toLocaleDateString(uiLocale)} deadline={new Date(deadline)} onEvaluate={()=>onEvaluate(session)}/>;
 }
 
 export default function AgendaEvaluation({groupId,userId,onEvaluate}){

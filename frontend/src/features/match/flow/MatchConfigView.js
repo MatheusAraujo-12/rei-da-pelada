@@ -1,3 +1,4 @@
+import {useTranslation as useUiTranslation} from '../../../utils/useTranslation';
 import React, { useEffect, useState } from 'react';
 import { LucideShuffle, LucideUsers } from 'lucide-react';
 
@@ -51,14 +52,16 @@ const MatchConfigView = ({
     onProceed,
     t = (s) => s,
 }) => {
+    const {t:tr,language:uiLocale}=useUiTranslation();
+
     return (
         <div className="rdp-legacy-page p-4 sm:p-6 max-w-4xl mx-auto">
-            <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight mb-5">Configurar Noite de Futebol</h2>
+            <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight mb-5">{tr("Configurar Noite de Futebol")}</h2>
             <fieldset className="border border-[#34423a] p-3 sm:p-4 rounded-xl mb-5">
-                <legend className="px-2 text-yellow-400 font-semibold">Parâmetros da Partida</legend>
+                <legend className="px-2 text-yellow-400 font-semibold">{tr("Parâmetros da Partida")}</legend>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
-                        <label className="block font-semibold mb-2 text-gray-200">Duração (minutos):</label>
+                        <label className="block font-semibold mb-2 text-gray-200">{tr("Duração (minutos):")}</label>
                         <NumberField
                             min={1}
                             fallback={10}
@@ -68,7 +71,7 @@ const MatchConfigView = ({
                         />
                     </div>
                     <div>
-                        <label className="block font-semibold mb-2 text-gray-200">Jogadores por time (0 = livre):</label>
+                        <label className="block font-semibold mb-2 text-gray-200">{tr("Jogadores por time (0 = livre):")}</label>
                         <NumberField
                             min={0}
                             fallback={0}
@@ -81,29 +84,27 @@ const MatchConfigView = ({
             </fieldset>
 
             <fieldset className="border border-[#34423a] p-3 sm:p-4 rounded-xl mb-5">
-                <legend className="px-2 text-yellow-400 font-semibold">Modo de Montagem</legend>
+                <legend className="px-2 text-yellow-400 font-semibold">{tr("Modo de Montagem")}</legend>
                 <div className="flex gap-4">
                     <button
                         onClick={() => onSetupModeChange('auto')}
                         className={`flex-1 min-w-0 min-h-14 p-2.5 sm:p-4 rounded-lg flex flex-col sm:flex-row items-center justify-center gap-2 text-sm transition-all active:scale-95 ${setupMode === 'auto' ? 'bg-yellow-400 text-black font-bold' : 'bg-gray-800 text-white hover:bg-gray-700'}`}
                     >
-                        <LucideShuffle /> Sorteio Automático
-                    </button>
+                        <LucideShuffle />{" "+tr("Sorteio Automático")}</button>
                     <button
                         onClick={() => onSetupModeChange('manual')}
                         className={`flex-1 min-w-0 min-h-14 p-2.5 sm:p-4 rounded-lg flex flex-col sm:flex-row items-center justify-center gap-2 text-sm transition-all active:scale-95 ${setupMode === 'manual' ? 'bg-yellow-400 text-black font-bold' : 'bg-gray-800 text-white hover:bg-gray-700'}`}
                     >
-                        <LucideUsers /> Montagem Manual
-                    </button>
+                        <LucideUsers />{" "+tr("Montagem Manual")}</button>
                 </div>
             </fieldset>
 
             <fieldset className="border border-[#34423a] p-3 sm:p-4 rounded-xl mb-5">
-                <legend className="px-2 text-yellow-400 font-semibold">Configuração dos Times</legend>
+                <legend className="px-2 text-yellow-400 font-semibold">{tr("Configuração dos Times")}</legend>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
                         <label className="block font-semibold mb-2 text-white">
-                            {setupMode === 'auto' ? 'Nº de times para sortear:' : 'Nº de times para montar:'}
+                            {setupMode === 'auto' ? tr("Nº de times para sortear:") : tr("Nº de times para montar:")}
                         </label>
                         <NumberField
                             min={2}
@@ -115,30 +116,28 @@ const MatchConfigView = ({
                     </div>
                     {setupMode === 'auto' && (
                         <div>
-                            <label className="block font-semibold mb-2 text-white">Sorteio baseado em:</label>
+                            <label className="block font-semibold mb-2 text-white">{tr("Sorteio baseado em:")}</label>
                             <select
                                 value={drawType}
                                 onChange={(e) => onChangeDrawType(e.target.value)}
                                 className="w-full min-h-11 bg-gray-800 p-2 rounded-lg text-white border border-gray-600 focus:border-yellow-500 focus:outline-none"
                             >
-                                <option value="self">Overall Próprio</option>
-                                <option value="peer">Overall da Galera</option>
-                                <option value="admin">Overall do Admin</option>
+                                <option value="self">{tr("Overall Próprio")}</option>
+                                <option value="peer">{tr("Overall da Galera")}</option>
+                                <option value="admin">{tr("Overall do Admin")}</option>
                             </select>
                         </div>
                     )}
                 </div>
                 {setupMode !== 'auto' && (
-                    <p className="text-xs text-gray-400 mt-2">
-                        Defina quantos times quer montar manualmente (Time A, B, C, etc.).
-                    </p>
+                    <p className="text-xs text-gray-400 mt-2">{tr("Defina quantos times quer montar manualmente (Time A, B, C, etc.).")}</p>
                 )}
             </fieldset>
 
             <div className="mb-4">
                 <div className="flex justify-between items-center mb-3">
-                    <h3 className="text-xl font-semibold text-yellow-400">Selecione os Jogadores</h3>
-                    <span className="text-sm text-yellow-400">Selecionados: {selectedPlayerIds.size}</span>
+                    <h3 className="text-xl font-semibold text-yellow-400">{tr("Selecione os Jogadores")}</h3>
+                    <span className="text-sm text-yellow-400">{tr("Selecionados:")+" "}{selectedPlayerIds.size}</span>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
                     {players.map(p => {

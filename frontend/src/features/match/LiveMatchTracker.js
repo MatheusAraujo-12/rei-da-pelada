@@ -1,3 +1,4 @@
+import {useTranslation as useUiTranslation} from '../../utils/useTranslation';
 import React, { useState } from 'react';
 import {
     LucidePlay, LucidePause, LucidePlus, LucideUndo,
@@ -10,13 +11,15 @@ import PlayerActionModal, {MatchPlayerAvatar} from './PlayerActionModal';
 import AssistSelectorModal from './AssistSelectorModal';
 
 const PlayerPickerModal = ({ isOpen, onClose, teams, onSelect, t }) => {
+    const {t:tr,language:uiLocale}=useUiTranslation();
+
     if (!isOpen) return null;
     const teamA = (teams?.teamA || []).filter(Boolean);
     const teamB = (teams?.teamB || []).filter(Boolean);
 
     const renderTeamGroup = (players, label, teamKey) => (
         <div className="space-y-2">
-            <h3 className="text-sm font-semibold uppercase tracking-[0.3em] text-yellow-400">{label}</h3>
+            <h3 className="text-sm font-semibold uppercase tracking-[0.3em] text-yellow-400">{tr(label)}</h3>
             {players.length > 0 ? (
                 <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
                     {players.map((player) => (
@@ -25,7 +28,7 @@ const PlayerPickerModal = ({ isOpen, onClose, teams, onSelect, t }) => {
                             onClick={() => onSelect(player, teamKey)}
                             className="rdp-selection-row"
                         >
-                            <MatchPlayerAvatar player={player}/><span><strong>{player.name}</strong><small>{player.position || 'Jogador'}</small></span>
+                            <MatchPlayerAvatar player={player}/><span><strong>{player.name}</strong><small>{player.position || tr("Jogador")}</small></span>
                         </button>
                     ))}
                 </div>
@@ -36,11 +39,11 @@ const PlayerPickerModal = ({ isOpen, onClose, teams, onSelect, t }) => {
     );
 
     return (
-        <div className="rdp-dialog-overlay rdp-dialog-sheet fixed inset-0 z-[60] flex items-center justify-center bg-black/85 p-4" role="dialog" aria-modal="true" aria-label="Selecionar jogador">
+        <div className="rdp-dialog-overlay rdp-dialog-sheet fixed inset-0 z-[60] flex items-center justify-center bg-black/85 p-4" role="dialog" aria-modal="true" aria-label={tr("Selecionar jogador")}>
             <div className="rdp-dialog rdp-dialog-legacy w-full max-w-xl rounded-2xl border border-yellow-500/30 bg-[#111111] p-6 shadow-2xl">
                 <div className="mb-4 flex items-center justify-between">
                     <h2 className="text-lg font-bold text-white">{t('Selecionar jogador')}</h2>
-                    <button aria-label="Fechar janela" 
+                    <button aria-label={tr("Fechar janela")} 
                         onClick={onClose}
                         className="rdp-dialog-close rounded-full border border-gray-600 p-2 text-gray-300 hover:text-white hover:border-gray-400 active:scale-95 transition-all"
                     >
@@ -57,16 +60,18 @@ const PlayerPickerModal = ({ isOpen, onClose, teams, onSelect, t }) => {
 };
 
 const NotesModal = ({ isOpen, notes, onChange, onClose, t }) => {
+    const {t:tr,language:uiLocale}=useUiTranslation();
+
     if (!isOpen) return null;
     return (
-        <div className="rdp-dialog-overlay rdp-dialog-sheet fixed inset-0 z-[60] flex items-center justify-center bg-black/85 p-4" role="dialog" aria-modal="true" aria-label="Anotações da partida">
+        <div className="rdp-dialog-overlay rdp-dialog-sheet fixed inset-0 z-[60] flex items-center justify-center bg-black/85 p-4" role="dialog" aria-modal="true" aria-label={tr("Anotações da partida")}>
             <div className="rdp-dialog rdp-dialog-legacy w-full max-w-lg rounded-2xl border border-yellow-500/30 bg-[#111111] p-6 shadow-2xl">
                 <div className="mb-4 flex items-center justify-between">
                     <div className="flex items-center gap-2">
                         <LucideFileText className="h-5 w-5 text-yellow-400" />
                         <h2 className="text-lg font-bold text-white">{t('Anotações da Partida')}</h2>
                     </div>
-                    <button aria-label="Fechar janela" 
+                    <button aria-label={tr("Fechar janela")} 
                         onClick={onClose}
                         className="rdp-dialog-close rounded-full border border-gray-600 p-2 text-gray-300 hover:text-white hover:border-gray-400 active:scale-95 transition-all"
                     >
@@ -92,6 +97,8 @@ const NotesModal = ({ isOpen, notes, onChange, onClose, t }) => {
 };
 
 const TimerAdjustModal = ({ isOpen, onClose, onConfirm, t }) => {
+    const {t:tr,language:uiLocale}=useUiTranslation();
+
     const [mins, setMins] = useState('');
     const [secs, setSecs] = useState('');
     if (!isOpen) return null;
@@ -100,14 +107,14 @@ const TimerAdjustModal = ({ isOpen, onClose, onConfirm, t }) => {
         if (totalSecs > 0) { onConfirm(totalSecs); onClose(); }
     };
     return (
-        <div className="rdp-dialog-overlay rdp-dialog-sheet fixed inset-0 z-[70] flex items-center justify-center bg-black/85 p-4" role="dialog" aria-modal="true" aria-label="Ajustar cronômetro">
+        <div className="rdp-dialog-overlay rdp-dialog-sheet fixed inset-0 z-[70] flex items-center justify-center bg-black/85 p-4" role="dialog" aria-modal="true" aria-label={tr("Ajustar cronômetro")}>
             <div className="rdp-dialog rdp-dialog-legacy w-full max-w-xs rounded-2xl border border-yellow-500/30 bg-[#111111] p-6 shadow-2xl">
                 <div className="mb-4 flex items-center justify-between">
                     <div className="flex items-center gap-2">
                         <LucideTimer className="h-5 w-5 text-yellow-400" />
                         <h2 className="text-base font-bold text-white">{t('Ajustar Cronômetro')}</h2>
                     </div>
-                    <button aria-label="Fechar janela"  onClick={onClose} className="rdp-dialog-close rounded-full border border-gray-600 p-1.5 text-gray-400 hover:text-white hover:border-gray-400 active:scale-95 transition-all">
+                    <button aria-label={tr("Fechar janela")}  onClick={onClose} className="rdp-dialog-close rounded-full border border-gray-600 p-1.5 text-gray-400 hover:text-white hover:border-gray-400 active:scale-95 transition-all">
                         <LucideX className="h-4 w-4" />
                     </button>
                 </div>
@@ -134,6 +141,8 @@ const TimerAdjustModal = ({ isOpen, onClose, onConfirm, t }) => {
 };
 
 const ReplaceTeamModal = ({ isOpen, onClose, teams, waitingTeams, onConfirm, t }) => {
+    const {t:tr,language:uiLocale}=useUiTranslation();
+
     const [selectedTeamKey, setSelectedTeamKey] = useState(null);
     const [selectedWaitingIdx, setSelectedWaitingIdx] = useState(null);
     if (!isOpen) return null;
@@ -150,14 +159,14 @@ const ReplaceTeamModal = ({ isOpen, onClose, teams, waitingTeams, onConfirm, t }
     };
 
     return (
-        <div className="rdp-dialog-overlay rdp-dialog-sheet fixed inset-0 z-[70] flex items-center justify-center bg-black/85 p-4" role="dialog" aria-modal="true" aria-label="Substituir time">
+        <div className="rdp-dialog-overlay rdp-dialog-sheet fixed inset-0 z-[70] flex items-center justify-center bg-black/85 p-4" role="dialog" aria-modal="true" aria-label={tr("Substituir time")}>
             <div className="rdp-dialog rdp-dialog-legacy w-full max-w-sm rounded-2xl border border-yellow-500/30 bg-[#111111] p-6 shadow-2xl">
                 <div className="mb-4 flex items-center justify-between">
                     <div className="flex items-center gap-2">
                         <LucideRefreshCw className="h-5 w-5 text-yellow-400" />
                         <h2 className="text-base font-bold text-white">{t('Substituir Time')}</h2>
                     </div>
-                    <button aria-label="Fechar janela"  onClick={onClose} className="rdp-dialog-close rounded-full border border-gray-600 p-1.5 text-gray-400 hover:text-white hover:border-gray-400 active:scale-95 transition-all">
+                    <button aria-label={tr("Fechar janela")}  onClick={onClose} className="rdp-dialog-close rounded-full border border-gray-600 p-1.5 text-gray-400 hover:text-white hover:border-gray-400 active:scale-95 transition-all">
                         <LucideX className="h-4 w-4" />
                     </button>
                 </div>
@@ -174,7 +183,7 @@ const ReplaceTeamModal = ({ isOpen, onClose, teams, waitingTeams, onConfirm, t }
                                         ? 'border-yellow-400 bg-yellow-900/20 text-white'
                                         : 'border-gray-700 bg-gray-900/50 text-gray-300 hover:border-gray-500'
                                 }`}>
-                                <p className="text-xs font-bold uppercase tracking-wide text-yellow-400">{label}</p>
+                                <p className="text-xs font-bold uppercase tracking-wide text-yellow-400">{tr(label)}</p>
                                 {members.filter(Boolean).slice(0, 3).map(p => (
                                     <p key={p.id} className="text-xs text-gray-300 truncate">{p.name}</p>
                                 ))}
@@ -246,6 +255,8 @@ const LiveMatchTracker = ({
     disableFab = false,
     t,
 }) => {
+    const {t:tr,language:uiLocale}=useUiTranslation();
+
     const [showConfirm, setShowConfirm] = useState(false);
     const [isPlayerPickerOpen, setIsPlayerPickerOpen] = useState(false);
     const [isNotesOpen, setIsNotesOpen] = useState(false);
@@ -400,7 +411,7 @@ const LiveMatchTracker = ({
 
     return (
         <>
-            <ConfirmationModal isOpen={showFinish} title="Encerrar partida?" message="Confirme o placar antes de finalizar." onConfirm={() => { setShowFinish(false); handleEndMatchClick(); }} onClose={() => setShowFinish(false)} t={t}/>
+            <ConfirmationModal isOpen={showFinish} title={tr("Encerrar partida?")} message={tr("Confirme o placar antes de finalizar.")} onConfirm={() => { setShowFinish(false); handleEndMatchClick(); }} onClose={() => setShowFinish(false)} t={t}/>
 
             <TimerAdjustModal
                 isOpen={isTimerAdjustOpen}
@@ -460,25 +471,25 @@ const LiveMatchTracker = ({
 
             <div className="rdp-live space-y-4">
                 <section className="rdp-live-scoreboard">
-                    <div className="rdp-live-top"><span className={isPaused ? "rdp-live-status paused" : "rdp-live-status"}><i/>{isPaused ? 'PAUSADA' : 'AO VIVO'}</span><button onClick={() => setIsNotesOpen(true)} aria-label="Anotações"><LucideFileText size={19}/></button></div>
+                    <div className="rdp-live-top"><span className={isPaused ? "rdp-live-status paused" : "rdp-live-status"}><i/>{isPaused ? tr("PAUSADA") : tr("AO VIVO")}</span><button onClick={() => setIsNotesOpen(true)} aria-label={tr("Anotações")}><LucideFileText size={19}/></button></div>
                     <div className="rdp-live-score">
-                        <div className="rdp-live-club a"><span>A</span><strong>Time A</strong></div>
-                        <div className="rdp-live-result"><strong>{score.teamA}<em>:</em>{score.teamB}</strong><button className="rdp-live-time" onClick={() => setIsTimerAdjustOpen(true)} aria-label="Ajustar cronômetro">{formatTime(timeLeft)} <LucideTimer size={15}/></button></div>
-                        <div className="rdp-live-club b"><span>B</span><strong>Time B</strong></div>
+                        <div className="rdp-live-club a"><span>A</span><strong>{tr("Time A")}</strong></div>
+                        <div className="rdp-live-result"><strong>{score.teamA}<em>:</em>{score.teamB}</strong><button className="rdp-live-time" onClick={() => setIsTimerAdjustOpen(true)} aria-label={tr("Ajustar cronômetro")}>{formatTime(timeLeft)} <LucideTimer size={15}/></button></div>
+                        <div className="rdp-live-club b"><span>B</span><strong>{tr("Time B")}</strong></div>
                     </div>
                     <div className="rdp-live-controls">
-                        <button onClick={onTogglePause} className="rdp-live-primary">{isPaused ? <LucidePlay size={19}/> : <LucidePause size={19}/>} {isPaused ? 'Retomar' : 'Pausar'}</button>
+                        <button onClick={onTogglePause} className="rdp-live-primary">{isPaused ? <LucidePlay size={19}/> : <LucidePause size={19}/>} {isPaused ? tr("Retomar") : tr("Pausar")}</button>
                         <button onClick={()=>setShowConfirm(true)}><LucidePlus size={18}/> 1 min</button>
-                        <button onClick={onUndo} disabled={!history.length}><LucideUndo size={18}/> Desfazer</button>
+                        <button onClick={onUndo} disabled={!history.length}><LucideUndo size={18}/>{" "+tr("Desfazer")}</button>
                     </div>
                 </section>
                 <section className="rdp-live-lineups">
-                    <header><div><h3>Em campo</h3><p>Toque no jogador para registrar uma ação.</p></div><button onClick={handleOpenPlayerPicker} aria-label="Selecionar jogador"><LucidePlus size={22}/></button></header>
+                    <header><div><h3>{tr("Em campo")}</h3><p>{tr("Toque no jogador para registrar uma ação.")}</p></div><button onClick={handleOpenPlayerPicker} aria-label={tr("Selecionar jogador")}><LucidePlus size={22}/></button></header>
                     <div className="rdp-live-pitch">
-                        {['teamA','teamB'].map((key,index)=><div className={'rdp-live-team '+(index?'b':'a')} key={key}><h4>Time {index?'B':'A'}</h4>{(teams?.[key]||[]).filter(Boolean).map(player=><button key={player.id} onClick={()=>onPlayerAction(player,key)} className="rdp-live-player"><span className="rdp-live-avatar">{player.photoURL?<img src={player.photoURL} alt="" loading="lazy"/>:(player.name||'?').split(/\s+/).slice(0,2).map(n=>n[0]).join('')}</span><span className="rdp-live-player-name"><strong>{player.name}</strong><small>{player.position||'Jogador'}</small></span>{playerStats?.[player.id]?.goals>0&&<span className="rdp-live-goals"><LucideGoal size={13}/>{playerStats[player.id].goals}</span>}</button>)}</div>)}
+                        {['teamA','teamB'].map((key,index)=><div className={'rdp-live-team '+(index?'b':'a')} key={key}><h4>{tr("Time")+" "}{index?'B':'A'}</h4>{(teams?.[key]||[]).filter(Boolean).map(player=><button key={player.id} onClick={()=>onPlayerAction(player,key)} className="rdp-live-player"><span className="rdp-live-avatar">{player.photoURL?<img src={player.photoURL} alt="" loading="lazy"/>:(player.name||'?').split(/\s+/).slice(0,2).map(n=>n[0]).join('')}</span><span className="rdp-live-player-name"><strong>{player.name}</strong><small>{player.position||tr("Jogador")}</small></span>{playerStats?.[player.id]?.goals>0&&<span className="rdp-live-goals"><LucideGoal size={13}/>{playerStats[player.id].goals}</span>}</button>)}</div>)}
                     </div>
                 </section>
-                {!disableFab && <div className="rdp-live-tools"><button onClick={openBench}><LucideArrowLeftRight size={19}/>Reservas</button><button onClick={openQueue}><LucideTimer size={19}/>Fila ({waitingTeams.length})</button><button onClick={()=>setIsReplaceTeamOpen(true)}><LucideRefreshCw size={19}/>Trocar time</button><button onClick={openCreatePlayer}><LucidePlus size={19}/>Jogador</button></div>}
+                {!disableFab && <div className="rdp-live-tools"><button onClick={openBench}><LucideArrowLeftRight size={19}/>{tr("Reservas")}</button><button onClick={openQueue}><LucideTimer size={19}/>{tr("Fila (")}{waitingTeams.length})</button><button onClick={()=>setIsReplaceTeamOpen(true)}><LucideRefreshCw size={19}/>{tr("Trocar time")}</button><button onClick={openCreatePlayer}><LucidePlus size={19}/>{tr("Jogador")}</button></div>}
                 {/* Timeline de Eventos */}
                 <div className="rounded-2xl border border-gray-800 bg-black/60 p-3 sm:p-5">
                     <div className="flex items-center justify-between">
@@ -543,7 +554,7 @@ const LiveMatchTracker = ({
                     </p>
                 </button>
 
-                <button className="rdp-live-finish" disabled={isEnding} onClick={()=>setShowFinish(true)}>{isEnding?'Encerrando...':'Encerrar partida'}</button>
+                <button className="rdp-live-finish" disabled={isEnding} onClick={()=>setShowFinish(true)}>{isEnding?tr("Encerrando..."):tr("Encerrar partida")}</button>
             </div>
 
             <PlayerPickerModal

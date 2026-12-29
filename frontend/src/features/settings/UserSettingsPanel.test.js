@@ -1,15 +1,17 @@
 import React from 'react';
 import {render,screen,fireEvent,waitFor} from '@testing-library/react';
 import UserSettingsPanel from './UserSettingsPanel';
+import {SettingsProvider} from '../../context/SettingsContext';
 const api=vi.hoisted(()=>({changePassword:vi.fn()}));
 vi.mock('../../services/api/authApi',()=>({changePassword:api.changePassword}));
 beforeEach(()=>{api.changePassword.mockReset().mockResolvedValue(undefined);});
 const openForm=()=>{render(<UserSettingsPanel isOpen onClose={()=>{}}/>);fireEvent.click(screen.getByRole('button',{name:/Alterar senha/}));};
 const fill=(current,next,confirm)=>{fireEvent.change(screen.getByLabelText('Senha atual'),{target:{value:current}});fireEvent.change(screen.getByLabelText('Nova senha'),{target:{value:next}});fireEvent.change(screen.getByLabelText('Confirmar nova senha'),{target:{value:confirm}});};
-test('configurações exibem somente tema oficial, idioma disponível e documentos navegáveis',()=>{
+test('configurações exibem os três temas, idioma disponível e documentos navegáveis',()=>{
   render(<UserSettingsPanel isOpen onClose={()=>{}}/>);
   expect(screen.getByText('Clássico esportivo')).toBeInTheDocument();
-  expect(screen.queryByText(/Aurora/)).toBeNull();
+  expect(screen.getByText('Arena azul')).toBeInTheDocument();
+  expect(screen.getByText('Aurora')).toBeInTheDocument();
   expect(screen.getByText('Português (Brasil)')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button',{name:/Política de privacidade/}));
   expect(screen.getByRole('heading',{name:'Política de privacidade'})).toBeInTheDocument();
@@ -49,4 +51,34 @@ test('configurações abrem como sobreposição fixa, sem ocupar espaço no pain
   expect(dialog).toHaveAttribute('aria-modal','true');
   fireEvent.click(screen.getByRole('button',{name:'Fechar configurações'}));
   expect(close).toHaveBeenCalledTimes(1);
+});
+
+test('tema é aplicado imediatamente e persistido ao reabrir as configurações',()=>{
+  localStorage.removeItem('rei-da-pelada:user-preferences');
+  render(<SettingsProvider><UserSettingsPanel isOpen onClose={()=>{}}/></SettingsProvider>);
+  expect(document.body).toHaveClass('theme-champions');
+  fireEvent.click(screen.getByRole('button',{name:/Arena azul/}));
+  expect(document.body).toHaveClass('theme-classic-dark');
+  expect(document.body).not.toHaveClass('theme-champions');
+  expect(JSON.parse(localStorage.getItem('rei-da-pelada:user-preferences')).theme).toBe('classic-dark');
+  fireEvent.click(screen.getByRole('button',{name:/Aurora/}));
+  expect(document.body).toHaveClass('theme-aurora');
+  fireEvent.click(screen.getByRole('button',{name:/Clássico esportivo/}));
+  expect(document.body).toHaveClass('theme-champions');
+});
+test('altera idioma, traduz a interface e mantém preferência e tema',()=>{
+ localStorage.setItem('rei-da-pelada:user-preferences',JSON.stringify({theme:'aurora',language:'pt-BR'}));
+ const {unmount}=render(<SettingsProvider><UserSettingsPanel isOpen onClose={()=>{}}/></SettingsProvider>);
+ fireEvent.click(screen.getByRole('button',{name:'English'}));
+ expect(document.documentElement.lang).toBe('en-US');
+ expect(screen.getByRole('heading',{name:'Settings'})).toBeInTheDocument();
+ expect(document.body).toHaveClass('theme-aurora');
+ fireEvent.click(screen.getByRole('button',{name:'Español'}));
+ expect(document.documentElement.lang).toBe('es-ES');
+ expect(JSON.parse(localStorage.getItem('rei-da-pelada:user-preferences')).language).toBe('es-ES');
+ unmount();
+ render(<SettingsProvider><UserSettingsPanel isOpen onClose={()=>{}}/></SettingsProvider>);
+ expect(document.documentElement.lang).toBe('es-ES');
+ fireEvent.click(screen.getByRole('button',{name:'Português (Brasil)'}));
+ expect(document.documentElement.lang).toBe('pt-BR');
 });

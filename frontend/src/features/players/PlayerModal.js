@@ -1,3 +1,4 @@
+import {useTranslation as useUiTranslation} from '../../utils/useTranslation';
 import {showAppAlert} from '../../components/AppNoticeHost';
 import React, { useState, useEffect, useMemo } from 'react';
 import { LucideX, LucideCamera } from 'lucide-react';
@@ -25,6 +26,8 @@ const sanitizeAdminSkills = (rawSkills = {}, fallback = {}) => {
 };
 
 const PlayerModal = ({ isOpen, onClose, onSave, player, isAdmin, t }) => {
+    const {t:tr,language:uiLocale}=useUiTranslation();
+
     const [name, setName] = useState('');
     const [age, setAge] = useState('');
     const [position, setPosition] = useState('Linha');
@@ -119,13 +122,13 @@ const PlayerModal = ({ isOpen, onClose, onSave, player, isAdmin, t }) => {
     };
 
     return (
-        <div className="rdp-dialog-overlay rdp-dialog-sheet fixed inset-0 bg-black/80 flex justify-center items-center z-50 p-4" role="dialog" aria-modal="true" aria-label="Dados do jogador">
+        <div className="rdp-dialog-overlay rdp-dialog-sheet fixed inset-0 bg-black/80 flex justify-center items-center z-50 p-4" role="dialog" aria-modal="true" aria-label={tr("Dados do jogador")}>
             <div className="rdp-dialog rdp-dialog-legacy relative w-full max-w-xl overflow-hidden rounded-3xl border border-gray-700 bg-[#111111] p-6 sm:p-8 text-white shadow-[0_30px_80px_rgba(0,0,0,0.6)] max-h-full overflow-y-auto">
                 <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(251,191,36,0.06),transparent_55%)]" />
                 <div className="relative space-y-6">
                     <div className="flex items-center justify-between">
                         <h2 className="text-2xl font-extrabold tracking-tight text-yellow-400">{player ? t('Editar Jogador') : t('Adicionar Novo Jogador')}</h2>
-                        <button aria-label="Fechar janela"  onClick={onClose} className="rdp-dialog-close p-2 rounded-full border border-gray-700 bg-gray-900/80 hover:border-yellow-400 hover:text-yellow-400 transition-colors"><LucideX className="w-5 h-5" /></button>
+                        <button aria-label={tr("Fechar janela")}  onClick={onClose} className="rdp-dialog-close p-2 rounded-full border border-gray-700 bg-gray-900/80 hover:border-yellow-400 hover:text-yellow-400 transition-colors"><LucideX className="w-5 h-5" /></button>
                     </div>
 
                 <div className="flex justify-center">
@@ -152,8 +155,8 @@ const PlayerModal = ({ isOpen, onClose, onSave, player, isAdmin, t }) => {
                     <div>
                         <label className="block text-sm font-medium text-gray-400 mb-1">{t('Posição geral')}</label>
                         <select value={position} onChange={e => setPosition(e.target.value)} className="w-full rounded-lg border border-gray-700 bg-gray-900/80 p-3 text-white focus:border-transparent focus:outline-none focus:ring-2 focus:ring-yellow-500">
-                            <option>{t('Linha')}</option>
-                            <option>{t('Goleiro')}</option>
+                            <option value="Linha">{t('Linha')}</option>
+                            <option value="Goleiro">{t('Goleiro')}</option>
                         </select>
                     </div>
                     {position === 'Linha' && (

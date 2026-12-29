@@ -1,8 +1,11 @@
+import {useTranslation as useUiTranslation} from '../../utils/useTranslation';
 import {showAppAlert} from '../../components/AppNoticeHost';
 import React, { useState } from 'react';
 import { LucideCamera } from 'lucide-react';
 
 const CreatePlayerProfile = ({ user, onSave, t }) => {
+    const {t:tr,language:uiLocale}=useUiTranslation();
+
     const [name, setName] = useState('');
     const [age, setAge] = useState('');
     const [position, setPosition] = useState('Meio-Campo');
@@ -53,7 +56,7 @@ const CreatePlayerProfile = ({ user, onSave, t }) => {
                         <input type="file" className="hidden" accept="image/*" onChange={handleImageChange} />
                         <div className="w-32 h-32 rounded-full bg-gray-800 border-2 border-dashed border-gray-600 flex items-center justify-center text-gray-500 hover:bg-gray-700 hover:border-yellow-400 transition-colors">
                             {imagePreview ? (
-                                <img src={imagePreview} alt="Pré-visualização" className="w-full h-full rounded-full object-cover" />
+                                <img src={imagePreview} alt={tr("Pré-visualização")} className="w-full h-full rounded-full object-cover" />
                             ) : (
                                 <LucideCamera size={48} />
                             )}
@@ -65,10 +68,10 @@ const CreatePlayerProfile = ({ user, onSave, t }) => {
                     <input type="text" placeholder={t("Seu Nome ou Apelido")} value={name} onChange={e => setName(e.target.value)} className="w-full bg-gray-800 border border-gray-600 rounded-lg p-3 text-white focus:ring-2 focus:ring-yellow-500 focus:outline-none" />
                     <input type="number" placeholder={t("Sua Idade")} value={age} onChange={e => setAge(e.target.value)} className="w-full bg-gray-800 border border-gray-600 rounded-lg p-3 text-white focus:ring-2 focus:ring-yellow-500 focus:outline-none" />
                     <select value={position} onChange={e => setPosition(e.target.value)} className="w-full bg-gray-800 border border-gray-600 rounded-lg p-3 text-white focus:ring-2 focus:ring-yellow-500 focus:outline-none">
-                        <option>{t('Atacante')}</option> <option>{t('Ponta')}</option> <option>{t('Meio-Campo')}</option> <option>{t('Volante')}</option> <option>{t('Lateral')}</option> <option>{t('Zagueiro')}</option> <option>{t('Goleiro')}</option>
+                        <option value="Atacante">{t('Atacante')}</option> <option value="Ponta">{t('Ponta')}</option> <option value="Meio-Campo">{t('Meio-Campo')}</option> <option value="Volante">{t('Volante')}</option> <option value="Lateral">{t('Lateral')}</option> <option value="Zagueiro">{t('Zagueiro')}</option> <option value="Goleiro">{t('Goleiro')}</option>
                     </select>
                     <select value={preferredFoot} onChange={e => setPreferredFoot(e.target.value)} className="w-full bg-gray-800 border border-gray-600 rounded-lg p-3 text-white focus:ring-2 focus:ring-yellow-500 focus:outline-none">
-                        <option>{t('Direita')}</option> <option>{t('Esquerda')}</option> <option>{t('Ambidestro')}</option>
+                        <option value="Direita">{t('Direita')}</option> <option value="Esquerda">{t('Esquerda')}</option> <option value="Ambidestro">{t('Ambidestro')}</option>
                     </select>
                 </div>
                 <div className="mt-6">

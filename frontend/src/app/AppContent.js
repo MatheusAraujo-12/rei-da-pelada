@@ -1,3 +1,4 @@
+import {useTranslation as useUiTranslation} from '../utils/useTranslation';
 import React, { lazy, Suspense, useState } from 'react';
 
 
@@ -20,11 +21,13 @@ import * as sessionApi from '../services/api/sessionApi';
 import { APP_VIEWS } from './views';
 
 const AppContent = ({ state, actions, t }) => {
+    const {t:tr,language:uiLocale}=useUiTranslation();
+
     const [gateMode,setGateMode]=useState("select");
     if (state.isLoading || state.bootstrapError) {
         return <main className="mx-auto min-h-[65dvh] max-w-sm flex flex-col items-center justify-center px-6 text-center" aria-busy={state.isLoading}>
             <img src="/logo192.png" alt="Rei da Pelada" className="w-24 h-24 object-contain rounded-2xl mb-7"/>
-            {state.bootstrapError ? <><h2 className="text-xl font-bold text-white">Não foi possível abrir o aplicativo</h2><p role="alert" className="text-sm text-gray-400 mt-2">Confira sua conexão. Seu perfil e suas partidas não foram apagados.</p><button type="button" onClick={state.retryBootstrap} className="w-full rounded-xl bg-yellow-400 text-black py-3 mt-6 font-bold focus-visible:ring-2 focus-visible:ring-white">Tentar novamente</button><button type="button" onClick={actions.handleLogout} className="mt-3 text-sm text-gray-300 p-3 underline">Sair da conta</button></> : <><p role="status" className="font-semibold text-gray-200">Preparando o jogo...</p><div className="mt-4 h-1 w-24 rounded-full bg-gray-800 overflow-hidden" aria-hidden="true"><div className="h-full w-1/2 bg-yellow-400 rounded-full motion-safe:animate-pulse"/></div></>}
+            {state.bootstrapError ? <><h2 className="text-xl font-bold text-white">{tr("Não foi possível abrir o aplicativo")}</h2><p role="alert" className="text-sm text-gray-400 mt-2">{tr("Confira sua conexão. Seu perfil e suas partidas não foram apagados.")}</p><button type="button" onClick={state.retryBootstrap} className="w-full rounded-xl bg-yellow-400 text-black py-3 mt-6 font-bold focus-visible:ring-2 focus-visible:ring-white">{tr("Tentar novamente")}</button><button type="button" onClick={actions.handleLogout} className="mt-3 text-sm text-gray-300 p-3 underline">{tr("Sair da conta")}</button></> : <><p role="status" className="font-semibold text-gray-200">{tr("Preparando o jogo...")}</p><div className="mt-4 h-1 w-24 rounded-full bg-gray-800 overflow-hidden" aria-hidden="true"><div className="h-full w-1/2 bg-yellow-400 rounded-full motion-safe:animate-pulse"/></div></>}
         </main>;
     }
 
@@ -131,7 +134,7 @@ const AppContent = ({ state, actions, t }) => {
         case APP_VIEWS.DASHBOARD:
         default:
             return (
-                <Suspense fallback={<div className="rdp-loading" role="status">Carregando início.</div>}><UserDashboard key={state.user.uid}
+                <Suspense fallback={<div className="rdp-loading" role="status">{tr("Carregando início.")}</div>}><UserDashboard key={state.user.uid}
                     playerProfile={state.playerProfile}
                     uid={state.user.uid}
                     groups={state.userGroups}
@@ -162,7 +165,7 @@ const AppContent = ({ state, actions, t }) => {
             )}
 
             <main className={showNavBar ? 'rdp-main-with-dock' : undefined}>
-                <Suspense fallback={<div className="rdp-loading" role="status">Carregando tela…</div>}>{mainComponent}</Suspense>
+                <Suspense fallback={<div className="rdp-loading" role="status">{tr("Carregando tela…")}</div>}>{mainComponent}</Suspense>
             </main>
         </>
     );

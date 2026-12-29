@@ -1,3 +1,4 @@
+import {useTranslation as useUiTranslation} from '../../../utils/useTranslation';
 import React from 'react';
 import Times from '../Times';
 
@@ -10,9 +11,11 @@ const ManualSetupView = ({
     onConfirm = () => {},
     t = (s) => s,
 }) => {
+    const {t:tr,language:uiLocale}=useUiTranslation();
+
     return (
         <div className="rdp-legacy-page p-4 sm:p-6">
-            <h2 className="text-2xl font-bold text-yellow-400 mb-4">Montagem Manual dos Times</h2>
+            <h2 className="text-2xl font-bold text-yellow-400 mb-4">{tr("Montagem Manual dos Times")}</h2>
             <Times
                 players={availablePlayersForSetup}
                 numberOfTeams={numberOfTeams}
@@ -26,9 +29,7 @@ const ManualSetupView = ({
                 <button
                     onClick={onConfirm}
                     className="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-8 rounded-lg text-lg"
-                >
-                    Confirmar Times e Iniciar
-                </button>
+                >{tr("Confirmar Times e Iniciar")}</button>
             </div>
         </div>
     );

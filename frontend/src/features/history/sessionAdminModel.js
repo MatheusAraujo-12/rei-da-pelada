@@ -12,9 +12,9 @@ export const sessionPlayedAt = (session={},context={}) => {
     return null;
 };
 export const sessionTitle = session => session?.title || 'Pelada';
-export const sessionDateLabel = (session,context) => {
+export const sessionDateLabel = (session,context,locale='pt-BR') => {
     const ms=sessionPlayedAt(session,context);
-    return ms==null?'Data indefinida':new Date(ms).toLocaleDateString('pt-BR',{day:'2-digit',month:'long',year:'numeric'});
+    return ms==null?'Data indefinida':new Date(ms).toLocaleDateString(locale,{day:'2-digit',month:'long',year:'numeric'});
 };
 export const actualPlayerIds = session => [...new Set([...(Array.isArray(session?.players)?session.players:Object.keys(session?.players||{})),...(Array.isArray(session?.matches)?session.matches.flatMap(m=>[...(m.teams?.teamA||[]),...(m.teams?.teamB||[])].map(p=>p?.id)):[])].filter(id=>typeof id==='string'&&id))];
 export const attendanceIds = (session={},context={}) => {
