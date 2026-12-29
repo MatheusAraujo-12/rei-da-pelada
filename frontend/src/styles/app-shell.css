@@ -330,3 +330,55 @@ body.theme-champions {
  .rdp-formation-fixed .rdp-formation-low .rdp-formation-player small { font-size:9px; }
  .rdp-formation-share { flex-direction:column-reverse; align-items:stretch; gap:7px; }
 }
+/* Award shields: each player gets an individual raised badge, including ties. */
+.rdp-formation-fixed .rdp-pitch-row { min-height:202px; }
+.rdp-formation-fixed .rdp-formation-slot { gap:9px; }
+.rdp-formation-fixed .rdp-formation-award {
+  font-size:16px; line-height:1.1; font-weight:900; padding:7px 13px;
+  min-height:32px; border:1px solid #f6cb5847; background:#10271a;
+  color:#f6cb58; letter-spacing:-.02em; box-shadow:0 3px 9px #0003;
+}
+.rdp-formation-fixed .rdp-pitch .rdp-formation-winners {
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),132px));
+  gap:10px;
+}
+.rdp-formation-fixed .rdp-pitch .rdp-formation-player {
+  --shield-edge:#bdab63;
+  --shield-top:#254b32;
+  --shield-base:#10281a;
+  position:relative; isolation:isolate; width:100%; min-width:0; min-height:147px;
+  padding:10px 7px 22px; gap:5px; align-content:start; filter:drop-shadow(0 4px 5px #0004);
+}
+.rdp-formation-fixed .rdp-formation-player::before,
+.rdp-formation-fixed .rdp-formation-player::after {
+  content:""; position:absolute; pointer-events:none;
+  clip-path:polygon(10% 0,90% 0,100% 9%,100% 80%,50% 100%,0 80%,0 9%);
+}
+.rdp-formation-fixed .rdp-formation-player::before { inset:0; background:var(--shield-edge); z-index:-2; }
+.rdp-formation-fixed .rdp-formation-player::after { inset:1.5px; z-index:-1; background:linear-gradient(154deg,var(--shield-top),var(--shield-base) 75%); }
+.rdp-formation-fixed .rdp-pitch .rdp-formation-avatar {
+  width:65px; height:65px; font-size:22px; border-width:2px;
+  background:radial-gradient(circle at 35% 30%,#34513b,#102218 70%);
+}
+.rdp-formation-fixed .rdp-pitch .rdp-formation-player strong { font-size:14px; line-height:1.12; min-height:31px; display:flex; align-items:center; text-align:center; }
+.rdp-formation-fixed .rdp-pitch .rdp-formation-player small { font-size:12px; font-weight:700; color:#e9e9d7; }
+.rdp-formation-fixed .rdp-formation-low {
+  width:min(100%,150px); padding:0 1px; background:transparent; border:0; box-shadow:none;
+}
+.rdp-formation-fixed .rdp-formation-low .rdp-formation-award { color:#ffd0a8; background:#3f2d20; border-color:#bd825b; }
+.rdp-formation-fixed .rdp-formation-low .rdp-formation-winners { grid-template-columns:minmax(0,min(100%,132px)); }
+.rdp-formation-fixed .rdp-formation-low .rdp-formation-player { --shield-edge:#be845b; --shield-top:#573b26; --shield-base:#251e16; }
+.rdp-formation-fixed .rdp-formation-low .rdp-formation-avatar { background:radial-gradient(circle at 35% 30%,#73513b,#38251a 70%); color:#ffd0a8; }
+@media(max-width:650px) {
+ .rdp-formation-fixed .rdp-pitch-row { min-height:171px; }
+ .rdp-formation-fixed .rdp-formation-award { font-size:13px; padding:6px 9px; min-height:27px; }
+ .rdp-formation-fixed .rdp-pitch .rdp-formation-winners { grid-template-columns:repeat(auto-fit,minmax(min(100%,108px),108px)); gap:7px; }
+ .rdp-formation-fixed .rdp-pitch .rdp-formation-player { min-height:125px; padding:8px 4px 19px; gap:3px; }
+ .rdp-formation-fixed .rdp-pitch .rdp-formation-avatar { width:56px; height:56px; font-size:19px; }
+ .rdp-formation-fixed .rdp-pitch .rdp-formation-player strong { font-size:12px; min-height:27px; }
+ .rdp-formation-fixed .rdp-pitch .rdp-formation-player small { font-size:10px; }
+ .rdp-formation-fixed .rdp-formation-low { padding:0; }
+ .rdp-formation-fixed .rdp-formation-low .rdp-formation-award { font-size:12px; padding:6px 5px; min-height:27px; }
+ .rdp-formation-fixed .rdp-formation-low .rdp-formation-avatar { width:53px; height:53px; font-size:18px; }
+ .rdp-formation-fixed .rdp-formation-low .rdp-formation-winners { grid-template-columns:minmax(0,min(100%,108px)); }
+}

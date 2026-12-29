@@ -25,7 +25,7 @@ async function drawShareImage({attack, midfield, keeper, low, date, groupName}) 
     // Keep the same fixed positions as the on-screen formation. Ties grow
     // vertically, never pushing other awards away from their assigned slots.
     const W=1080, pad=50, center=W/2, colWidth=285;
-    const heightFor=items=>75+Math.max(...items.map(a=>Math.max(1,a.winners.length)))*132;
+    const heightFor=items=>82+Math.max(...items.map(a=>Math.max(1,a.winners.length)))*198;
     const heights=[heightFor([attack]),heightFor(midfield),heightFor([keeper,low])];
     const height=heights.reduce((a,b)=>a+b,0)+32;
     const canvas=document.createElement('canvas');canvas.width=W;canvas.height=218+height+76;
@@ -46,22 +46,27 @@ async function drawShareImage({attack, midfield, keeper, low, date, groupName}) 
     const boxW=286;
     ctx.strokeRect(center-boxW/2,top+16,boxW,78);
     ctx.strokeRect(center-boxW/2,bottom-94,boxW,78);
+    const shield=(x,y,w,h,fill,stroke)=>{
+        ctx.beginPath();
+        ctx.moveTo(x-w/2+15,y);ctx.lineTo(x+w/2-15,y);
+        ctx.lineTo(x+w/2,y+15);ctx.lineTo(x+w/2,y+h*.78);
+        ctx.lineTo(x,y+h);ctx.lineTo(x-w/2,y+h*.78);
+        ctx.lineTo(x-w/2,y+15);ctx.closePath();
+        ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=stroke;ctx.lineWidth=2.5;ctx.stroke();
+    };
     const drawSlot=(item,x,y,w,negative=false)=>{
         const accent=negative?'#f2b78b':'#f6cb58';
-        if(negative){
-            ctx.fillStyle='#291f17';
-            ctx.fillRect(x-w/2,y+4,w,heightFor([item])-6);
-            ctx.strokeStyle='#a36d4b';ctx.lineWidth=2;ctx.strokeRect(x-w/2,y+4,w,heightFor([item])-6);
-        }
-        txt(item.award,x,y+33,25,accent,'800','center',w-16);
-        if(item.winners.length>1)txt('Empate',x,y+55,17,accent,'600');
-        if(!item.winners.length){txt('Sem registros',x,y+105,21,'#c4d3c7','600','center',w-16);return;}
+        txt(item.award,x,y+37,31,accent,'900','center',w-10);
+        if(item.winners.length>1)txt('Empate',x,y+61,18,accent,'600');
+        if(!item.winners.length){txt('Sem registros',x,y+122,22,'#c4d3c7','600','center',w-16);return;}
         item.winners.forEach((p,j)=>{
-            const py=y+93+j*132;
-            ctx.beginPath();ctx.arc(x,py,25,0,Math.PI*2);ctx.fillStyle='#102218';ctx.fill();ctx.strokeStyle=accent;ctx.lineWidth=3;ctx.stroke();
-            txt(initials(p.name),x,py+8,21,accent,'800');
-            txt(p.name,x,py+51,25,'#fff','800','center',w-14);
-            txt(p.value+' '+item.unit,x,py+79,19,'#dce7dd','600','center',w-14);
+            const cardY=y+74+j*198;
+            const cardWidth=Math.min(w-16,208);
+            shield(x,cardY,cardWidth,184,negative?'#38291e':'#132a1b',accent);
+            ctx.beginPath();ctx.arc(x,cardY+49,34,0,Math.PI*2);ctx.fillStyle='#102218';ctx.fill();ctx.strokeStyle=accent;ctx.lineWidth=3;ctx.stroke();
+            txt(initials(p.name),x,cardY+58,27,accent,'800');
+            txt(p.name,x,cardY+112,27,'#fff','800','center',cardWidth-16);
+            txt(p.value+' '+item.unit,x,cardY+140,20,'#dce7dd','700','center',cardWidth-16);
         });
     };
     let y=top+16;
