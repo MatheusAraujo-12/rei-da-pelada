@@ -1,29 +1,15 @@
 import React, { useMemo, useState } from 'react';
-import { LucideTrophy, LucideCalendarDays, LucideTarget, LucideHandshake, LucideShieldCheck, LucideHand, LucideZap, LucideFlag, LucideCircleAlert, LucideSearch } from 'lucide-react';
+import { LucideTrophy, LucideCalendarDays, LucideSlidersHorizontal, LucideX } from 'lucide-react';
+import AwardFormation from './AwardFormation';
 import { aggregateRankings, filterMatchesByPeriod, rankByMetric, RANKING_METRICS } from './hallOfFameStats';
 
 const PERIODS = [{key: 'week', label: 'Semana'}, {key: 'month', label: 'Mês'}, {key: 'quarter', label: 'Trimestre'}, {key: 'semester', label: 'Semestre'}, {key: 'year', label: 'Ano'}, {key: 'all', label: 'Geral'}];
-const metricIcons = { goals: LucideTarget, assists: LucideHandshake, tackles: LucideShieldCheck, saves: LucideHand, dribbles: LucideZap, failures: LucideCircleAlert, ownGoals: LucideFlag, yellowCards: LucideFlag, redCards: LucideFlag };
 const formatDay = value => value ? new Date(`${value}T12:00:00`).toLocaleDateString('pt-BR', {day:'2-digit', month:'short', year:'numeric'}) : '';
 const initials = name => (name || '?').trim().split(/\s+/).slice(0,2).map(word => word[0]).join('').toUpperCase();
 
 function Avatar({player, large = false}) {
     return <div className={`${large ? 'h-14 w-14 sm:h-16 sm:w-16' : 'h-10 w-10'} shrink-0 overflow-hidden rounded-xl border border-yellow-400/30 bg-gray-800 flex items-center justify-center font-bold text-yellow-300`}>
         {player.photoURL ? <img src={player.photoURL} alt="" className="h-full w-full object-cover" loading="lazy" decoding="async" onError={e => {e.currentTarget.style.display = 'none';}} /> : initials(player.name)}
-    </div>;
-}
-
-function DailyAwards({day, t}) {
-    if (!day) return null;
-    const awards = RANKING_METRICS.filter(metric => metric.award).map(metric => ({metric, winners: rankByMetric(day.players, metric.key).filter(p => p.rank === 1)}));
-    return <div className="rdp-award-grid">
-        {awards.map(({metric, winners}) => {
-            const Icon = metricIcons[metric.key];
-            return <div key={metric.key} className="rdp-award-card p-4 min-w-0">
-                <div className="flex items-center gap-2 text-yellow-300 text-xs sm:text-sm font-semibold mb-3"><Icon className="h-4 w-4 shrink-0" />{t(metric.award)}</div>
-                {winners.length > 0 ? <div className="space-y-2">{winners.map(player => <div key={player.id} className="flex items-center gap-2 min-w-0"><Avatar player={player}/><div className="min-w-0 flex-1"><p className="font-bold text-white text-sm break-words">{player.name}</p><p className="text-gray-400 text-xs">{player.value} {t(metric.label.toLowerCase())}</p></div></div>)}</div> : <p className="text-gray-400 text-sm">{t('Sem registros')}</p>}
-            </div>;
-        })}
     </div>;
 }
 
@@ -49,29 +35,40 @@ function Leaderboard({ranking, metric, query, t}) {
     </>;
 }
 
-export default function HallOfFame({players = [], matches = [], t = value => value}) {
-    const [period, setPeriod] = useState('week');
-    const [metricKey, setMetricKey] = useState('goals');
-    const [selectedDay, setSelectedDay] = useState('');
-    const [query, setQuery] = useState('');
-    const filteredMatches = useMemo(() => filterMatchesByPeriod(matches, period), [matches, period]);
-    const {totals, days} = useMemo(() => aggregateRankings(players, filteredMatches), [players, filteredMatches]);
-    const day = days.find(entry => entry.date === selectedDay) || days[0];
-    const metric = RANKING_METRICS.find(item => item.key === metricKey);
-    const ranking = useMemo(() => rankByMetric(totals, metricKey), [totals, metricKey]);
+export default function HallOfFame({players = [], matches = [], groupName, t = value => value}) {
+    const [filters,setFilters]=useState({period:'week',metricKey:'goals',selectedDay:'',query:''});
+    const [draft,setDraft]=useState(null);
+    const {period,metricKey,selectedDay,query}=filters;
+    const filteredMatches=useMemo(()=>filterMatchesByPeriod(matches,period),[matches,period]);
+    const {totals,days}=useMemo(()=>aggregateRankings(players,filteredMatches),[players,filteredMatches]);
+    const day=days.find(entry=>entry.date===selectedDay)||days[0];
+    const metric=RANKING_METRICS.find(item=>item.key===metricKey);
+    const ranking=useMemo(()=>rankByMetric(totals,metricKey),[totals,metricKey]);
+    const draftPeriod=draft?.period;
+    const draftDays=useMemo(()=>draftPeriod ? aggregateRankings(players,filterMatchesByPeriod(matches,draftPeriod)).days : [],[players,matches,draftPeriod]);
+    const periodLabel=PERIODS.find(item=>item.key===period)?.label;
     return <div className="space-y-6 max-w-5xl mx-auto pb-4">
         <header className="rdp-rank-heading">
-            <div className="bg-yellow-400/15 text-yellow-300 rounded-xl p-3"><LucideTrophy size={26}/></div><div><h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">{t('Hall da Fama')}</h2><p className="text-sm text-gray-300">{filteredMatches.length} {t('partidas no período')}</p></div>
+            <div className="bg-yellow-400/15 text-yellow-300 rounded-full p-3"><LucideTrophy size={26}/></div>
+            <div className="flex-1 min-w-0"><h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">{t('Hall da Fama')}</h2><p className="text-sm text-gray-300">{filteredMatches.length} {t('partidas')} • {t(periodLabel)}</p></div>
+            <button type="button" className="rdp-rank-filter-button" aria-label="Filtros" aria-expanded={Boolean(draft)} aria-controls="rdp-ranking-filters" onClick={()=>setDraft(old=>old?null:{...filters,selectedDay:day?.date||''})}><LucideSlidersHorizontal size={19}/><span>Filtros</span></button>
         </header>
-        <div className="rdp-period-tabs" aria-label="Período do ranking">{PERIODS.map(item => <button key={item.key} aria-pressed={item.key === period} onClick={() => {setPeriod(item.key); setSelectedDay('');}} className={`rounded-lg px-3 py-2.5 min-h-11 font-bold text-xs sm:text-sm border ${period === item.key ? 'bg-yellow-400 text-black border-yellow-400' : 'bg-gray-900 text-gray-300 border-gray-700'}`}>{t(item.label)}</button>)}</div>
+        {draft&&<form id="rdp-ranking-filters" className="rdp-panel rdp-ranking-filters" onSubmit={e=>{e.preventDefault();setFilters(draft);setDraft(null);}}>
+            <div className="flex items-center justify-between"><h3 className="text-lg font-black">Filtros do ranking</h3><button type="button" onClick={()=>setDraft(null)} aria-label="Fechar filtros" className="p-2 rounded-full bg-white/10"><LucideX size={20}/></button></div>
+            <div className="rdp-ranking-filter-grid">
+                <label>Período<select value={draft.period} onChange={e=>setDraft({...draft,period:e.target.value,selectedDay:''})}>{PERIODS.map(item=><option key={item.key} value={item.key}>{t(item.label)}</option>)}</select></label>
+                <label>Estatística<select value={draft.metricKey} onChange={e=>setDraft({...draft,metricKey:e.target.value})}>{RANKING_METRICS.map(item=><option key={item.key} value={item.key}>{t(item.label)}</option>)}</select></label>
+                <label>Pelada dos destaques<select value={draft.selectedDay} onChange={e=>setDraft({...draft,selectedDay:e.target.value})}><option value="">Mais recente</option>{draftDays.map(entry=><option key={entry.date} value={entry.date}>{formatDay(entry.date)}</option>)}</select></label>
+                <label>Buscar jogador<input value={draft.query} onChange={e=>setDraft({...draft,query:e.target.value})} placeholder="Nome no ranking"/></label>
+            </div>
+            <div className="flex flex-wrap gap-2 justify-end"><button type="button" className="rdp-secondary" onClick={()=>setDraft({period:'week',metricKey:'goals',selectedDay:'',query:''})}>Limpar</button><button type="submit" className="rdp-primary">Aplicar filtros</button></div>
+        </form>}
         <section aria-label="Destaques por dia">
-            <div className="flex flex-wrap gap-3 items-center justify-between mb-3"><h3 className="text-xl font-black text-white">{t('Destaques da pelada')}</h3>{day && <label className="flex gap-2 items-center text-sm text-yellow-300"><LucideCalendarDays size={17}/><select aria-label="Dia dos destaques" className="max-w-full bg-gray-800 border border-gray-700 rounded-lg px-2 py-2 text-white" value={day.date} onChange={e => setSelectedDay(e.target.value)}>{days.map(entry => <option key={entry.date} value={entry.date}>{formatDay(entry.date)}</option>)}</select></label>}</div>
-            {day ? <DailyAwards day={day} t={t}/> : <div className="rounded-xl border border-gray-700 p-5 text-gray-400 text-sm">{t('Nenhuma partida registrada no período.')}</div>}
+            <div className="flex flex-wrap gap-2 items-center justify-between mb-3"><div><h3 className="text-xl font-black text-white">{t('Destaques da pelada')}</h3>{day&&<p className="text-sm text-gray-400 flex items-center gap-1.5 mt-1"><LucideCalendarDays size={15}/>{formatDay(day.date)}</p>}</div></div>
+            {day ? <AwardFormation day={day} date={formatDay(day.date)} groupName={groupName}/> : <div className="rdp-panel p-5 text-gray-400 text-sm">{t('Nenhuma partida registrada no período.')}</div>}
         </section>
         <section aria-label="Ranking por estatística">
-            <h3 className="text-xl font-black text-white mb-3">{t('Ranking do período')}</h3>
-            <div className="flex flex-wrap gap-2 mb-4">{RANKING_METRICS.map(item => {const Icon = metricIcons[item.key]; return <button key={item.key} aria-pressed={item.key === metricKey} onClick={() => setMetricKey(item.key)} className={`flex gap-1.5 items-center rounded-full px-3 py-2 text-xs sm:text-sm font-semibold border ${item.key === metricKey ? 'border-yellow-300 bg-yellow-400/15 text-yellow-200' : 'border-gray-700 text-gray-300 bg-gray-900'}`}><Icon size={15}/>{t(item.label)}</button>;})}</div>
-            <label className="flex items-center gap-2 mb-4 px-3 py-2.5 rounded-xl border border-gray-700 bg-gray-900 text-gray-400"><LucideSearch size={18}/><input aria-label="Buscar jogador no ranking" value={query} onChange={e => setQuery(e.target.value)} placeholder={t('Buscar jogador')} className="bg-transparent text-white flex-1 min-w-0 outline-none"/></label>
+            <div className="flex flex-wrap gap-2 items-center justify-between mb-3"><h3 className="text-xl font-black text-white">{t('Ranking do período')}</h3><span className="text-sm text-yellow-300 font-semibold">{t(metric.label)} · {t(periodLabel)}{query.trim()?' · '+query.trim():''}</span></div>
             <Leaderboard ranking={ranking} metric={metric} query={query} t={t}/>
         </section>
     </div>;

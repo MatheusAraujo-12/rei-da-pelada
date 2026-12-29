@@ -6,6 +6,7 @@ import {
     getDoc,
     onSnapshot,
     orderBy,
+    where,
     query,
     serverTimestamp,
     runTransaction,
@@ -25,6 +26,17 @@ export const subscribeToSessions = (groupId, onChange, onError) => {
     return onSnapshot(query(collection(db, `groups/${groupId}/sessions`), orderBy('date', 'desc')), (snapshot) => {
         onChange?.(snapshot.docs.map((sessionDoc) => ({ id: sessionDoc.id, ...sessionDoc.data() })));
     }, onError);
+};
+
+export const subscribeToRecentSessions = ({groupId,since,onChange,onError}) => {
+    if (!groupId) { onChange?.([]); return () => {}; }
+    const recent = query(collection(db, 'groups', groupId, 'sessions'), where('date', '>=', since), orderBy('date', 'desc'));
+    return onSnapshot(recent, snapshot => onChange?.(snapshot.docs.map(item=>({id:item.id,...item.data()}))), onError);
+};
+
+export const subscribeToOwnSessionFeedback = ({groupId,sessionId,userId,onChange,onError}) => {
+    if (!groupId || !sessionId || !userId) return () => {};
+    return onSnapshot(doc(db,'groups',groupId,'sessions',sessionId,'feedback',userId), snapshot=>onChange?.(snapshot.exists()), onError);
 };
 
 export const saveSession = async ({ groupId, sessionData }) => {

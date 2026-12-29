@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import * as authApi from '../../services/api/authApi';
 import * as sessionApi from '../../services/api/sessionApi';
 import * as statsApi from '../../services/api/statsApi';
@@ -24,11 +24,13 @@ const getReportTheme = () => {
   };
 };
 
-const SessionReportDetail = ({ session, onBack, isAdmin = false, onEditMatch, t = (s) => s }) => {
+const SessionReportDetail = ({ session, onBack, isAdmin = false, onEditMatch, initialVoting = false, t = (s) => s }) => {
   const [matchesDetails, setMatchesDetails] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isVotingOpen, setIsVotingOpen] = useState(false);
   const [feedback, setFeedback] = useState([]);
+  const [feedbackLoaded,setFeedbackLoaded]=useState(false);
+  const autoOpened=useRef(false);
   const [nowTimestamp, setNowTimestamp] = useState(() => Date.now());
 
   useEffect(() => {
@@ -56,7 +58,7 @@ const SessionReportDetail = ({ session, onBack, isAdmin = false, onEditMatch, t 
       const unsub = sessionApi.subscribeToSessionFeedback({
         groupId: session.groupId,
         sessionId: session.id,
-        onChange: setFeedback,
+        onChange: entries=>{setFeedback(entries);setFeedbackLoaded(true);},
       });
       return () => unsub();
     } catch (e) { console.error('Erro ao carregar feedback da sessão:', e); }
@@ -309,6 +311,14 @@ const SessionReportDetail = ({ session, onBack, isAdmin = false, onEditMatch, t 
     if (!votingDeadline) return false;
     return nowTimestamp > votingDeadline.getTime();
   }, [votingDeadline, nowTimestamp]);
+
+  useEffect(()=>{
+    if(!initialVoting || autoOpened.current || loading || !feedbackLoaded) return;
+    if(votingDeadline && Date.now()<votingDeadline.getTime() && !hasCurrentUserVoted && participants.some(p=>p.id===currentUserUid) && participants.some(p=>p.id!==currentUserUid)){
+      autoOpened.current=true;
+      setIsVotingOpen(true);
+    }
+  },[initialVoting,loading,feedbackLoaded,votingDeadline,hasCurrentUserVoted,participants,currentUserUid]);
 
   const handlePrintSessionReport = async () => {
     try {

@@ -11,7 +11,7 @@ const localDate = value => {const d=new Date(value);return new Date(d.getTime()-
 const formatDate = value => new Date(value).toLocaleString('pt-BR',{weekday:'long',day:'2-digit',month:'long',hour:'2-digit',minute:'2-digit'});
 const Avatar=({player})=><span className="w-10 h-10 rounded-full overflow-hidden bg-gray-700 flex shrink-0 items-center justify-center text-xs font-extrabold text-yellow-200">{player?.photoURL?<img src={player.photoURL} alt="" className="h-full w-full object-cover" loading="lazy" decoding="async"/>:(player?.name||'?').slice(0,2).toUpperCase()}</span>;
 
-export default function AgendaScreen({groupId,userId,groupName,players=[],isAdmin,onStartMatch}){
+export default function AgendaScreen({groupId,userId,groupName,players=[],isAdmin,onStartMatch,evaluation}){
     const [events,setEvents]=useState([]);
     const [rows,setRows]=useState([]);
     const [selected,setSelected]=useState('');
@@ -69,6 +69,7 @@ export default function AgendaScreen({groupId,userId,groupName,players=[],isAdmi
     </div>;
     return <section className="rdp-agenda text-white space-y-4">
         <header className="rdp-page-heading"><div><h2>Agenda</h2><p>{groupName||'Seu grupo'}</p></div>{isAdmin&&<button onClick={()=>openForm()} className={primary+' flex items-center gap-2'}><LucidePlus size={18}/> Marcar pelada</button>}</header>
+        {evaluation}
         {error&&<div role="alert" className="rounded-xl bg-rose-950 border border-rose-700 text-rose-200 p-3 text-sm">{error}</div>}
         {notice&&<div role="status" className="rounded-xl bg-emerald-950 text-emerald-200 p-3 text-sm">{notice}</div>}
         {form&&<form onSubmit={submit} className="p-4 rounded-2xl border border-gray-700 bg-gray-900 space-y-3"><h3 className="font-bold text-lg">{form.id?'Alterar pelada':'Nova pelada'}</h3>

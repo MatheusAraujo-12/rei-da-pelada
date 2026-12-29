@@ -2,6 +2,7 @@ import React, { lazy, Suspense } from 'react';
 
 
 import AgendaScreen from '../features/agenda/AgendaScreen';
+import AgendaEvaluation from '../features/agenda/AgendaEvaluation';
 import AuthScreen from '../features/auth/AuthScreen';
 const CreatePlayerProfile = lazy(() => import('../features/players/CreatePlayerProfile'));
 const GroupGate = lazy(() => import('../features/group/GroupGate'));
@@ -61,7 +62,7 @@ const AppContent = ({ state, actions, t }) => {
         case APP_VIEWS.AGENDA:
             mainComponent = <AgendaScreen key={state.activeGroupId} groupId={state.activeGroupId} userId={state.user.uid}
                 groupName={state.userGroups.find(g=>g.id===state.activeGroupId)?.name} players={state.players} isAdmin={state.isAdminOfActiveGroup}
-                onStartMatch={()=>actions.navigateToView(APP_VIEWS.MATCH)}/>;
+                onStartMatch={()=>actions.navigateToView(APP_VIEWS.MATCH)} evaluation={<AgendaEvaluation key={state.activeGroupId+state.user.uid} groupId={state.activeGroupId} userId={state.user.uid} onEvaluate={session=>{state.setViewingSession({...session,openVoting:true});actions.navigateToView(APP_VIEWS.SESSIONS);}}/>}/>;
             break;
         case APP_VIEWS.PLAYERS:
             mainComponent = <PlayersView key={state.activeGroupId} {...{
@@ -92,7 +93,7 @@ const AppContent = ({ state, actions, t }) => {
             mainComponent = state.viewingSession
                 ? (
                     <SessionReportDetail
-                        session={{ ...state.viewingSession, groupId: state.activeGroupId }}
+                        key={state.viewingSession.id} session={{ ...state.viewingSession, groupId: state.activeGroupId }} initialVoting={Boolean(state.viewingSession.openVoting)}
                         onBack={() => state.setViewingSession(null)} isAdmin={state.isAdminOfActiveGroup} onEditMatch={state.setEditingMatch}
                         t={t}
                     />
@@ -113,7 +114,7 @@ const AppContent = ({ state, actions, t }) => {
                 : null;
             break;
         case APP_VIEWS.HALL_OF_FAME:
-            mainComponent = <HallOfFame players={state.players} matches={state.matches} t={t} />;
+            mainComponent = <HallOfFame players={state.players} matches={state.matches} groupName={state.userGroups.find(g=>g.id===state.activeGroupId)?.name} t={t} />;
             break;
         case APP_VIEWS.GROUP:
             mainComponent = (
