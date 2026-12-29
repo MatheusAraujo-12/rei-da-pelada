@@ -116,7 +116,22 @@ export const getPlayersOutsideCurrentGame = (matchState, options = {}) => dedupe
     ...getLooseBenchPlayers(matchState, options),
 ]);
 
-export const getBenchQueue = (matchState, options = {}) => getPlayersOutsideCurrentGame(matchState, options);
+export const prioritizeReserveQueue = (players,priorityIds=[]) => {
+    const order=new Map(priorityIds.map((id,index)=>[String(id),index]));
+    return [...players].sort((a,b)=>(order.get(getPlayerId(a))??Infinity)-(order.get(getPlayerId(b))??Infinity));
+};
+export const updateReservePriority = (previousIds, outsidePlayers, arrivalIds=[]) => {
+    const ids=outsidePlayers.map(getPlayerId).filter(Boolean);
+    const remaining=previousIds.filter(id=>ids.includes(id));
+    const newcomers=prioritizeReserveQueue(outsidePlayers.filter(p=>!remaining.includes(getPlayerId(p))),arrivalIds).map(getPlayerId);
+    const next=[...remaining,...newcomers];
+    return next.length===previousIds.length&&next.every((id,i)=>id===previousIds[i])?previousIds:next;
+};
+export const getBenchQueue = (matchState, options = {}) => {
+    const players=getPlayersOutsideCurrentGame(matchState, options);
+    const priority=options.reservePriorityIds??matchState?.reservePriorityIds;
+    return Array.isArray(priority)?prioritizeReserveQueue(players,priority):players;
+};
 export const getBenchPlayers = (matchState, options = {}) => getBenchQueue(matchState, options);
 
 export const getAvailableSubstitutes = (matchState, options = {}) => {

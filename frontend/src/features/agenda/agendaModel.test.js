@@ -27,3 +27,10 @@ test('mensalistas ganham prioridade apenas quando configurada',()=>{
     expect(model.buildAttendance({capacity:1},rows,['a','b']).confirmed[0].playerId).toBe('a');
     expect(model.buildAttendance({capacity:1},rows,['a','b'],{priorityPolicy:'monthly',monthlyPlayerIds:['b']}).confirmed[0].playerId).toBe('b');
 });
+test('o check-in próprio abre uma hora antes e não funciona em pelada encerrada',()=>{
+    const startsAt=10000000,event={startsAt,status:'scheduled'};
+    expect(model.canSelfCheckIn(event,startsAt-3600001)).toBe(false);
+    expect(model.canSelfCheckIn(event,startsAt-3600000)).toBe(true);
+    expect(model.canSelfCheckIn(event,startsAt+86400001)).toBe(false);
+    expect(model.canSelfCheckIn({...event,status:'completed'},startsAt)).toBe(false);
+});

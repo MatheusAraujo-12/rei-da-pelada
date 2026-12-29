@@ -1,13 +1,15 @@
 import React from 'react';
-import {render,screen,fireEvent,waitFor,within} from '@testing-library/react';
+import {render,screen,fireEvent,waitFor,within,act} from '@testing-library/react';
 import MatchFlow from './MatchFlow';
 import {loadMatchFlowState,saveMatchFlowConfig} from './services/matchLocalStorage';
 import {players} from '../../preview/designPreviewFixtures';
 vi.mock('../../services/api/matchApi',()=>({
  subscribeToLiveMatch:({onChange})=>{onChange(null);return ()=>{};},
- syncLiveMatch:async({liveMatchState})=>liveMatchState,removeLiveMatch:async()=>{},
+ syncLiveMatch:async({liveMatchState})=>liveMatchState,removeLiveMatch:async()=>{},substitutePlayer:async()=>null,
 }));
 vi.mock('../../services/api/playerApi',()=>({}));
+const agenda=vi.hoisted(()=>({onChange:null}));
+vi.mock('../agenda/agendaRepository',()=>({subscribeAttendance:(_,__,callback)=>{agenda.onChange=callback;return()=>{agenda.onChange=null;};}}));
 const t=x=>x;
 const click=name=>fireEvent.click(screen.getByRole('button',{name}));
 const finish=()=>{click('Encerrar partida');const dialog=screen.getByRole('dialog',{name:'Encerrar partida?'});fireEvent.click(within(dialog).getByRole('button',{name:'Confirmar'}));};
@@ -51,12 +53,12 @@ test('encerra cada partida separadamente, preserva resultados, rotaciona equipes
  await screen.findByRole('button',{name:'Iniciar Pelada'});
 });
 
-test('montagem por chegada usa check-ins reais e preserva a ordem e as reservas',()=>{
+test('montagem por chegada usa check-ins reais e incorpora novas chegadas na reserva',async()=>{
  localStorage.clear();
  const groupId='arrival';
  const order=[players[4],players[2],players[0],players[3],players[1]].map(p=>p.id);
  saveMatchFlowConfig(groupId,{setupMode:'arrival',selectedPlayerIds:players.map(p=>p.id),arrivalPlayerIds:order,scheduledEventId:'event',numberOfTeams:2,playersPerTeam:2});
- render(<MatchFlow players={players} groupId={groupId} currentUserId="admin" onMatchEnd={vi.fn()} onSessionEnd={vi.fn()} t={t}/>);
+ const {container}=render(<MatchFlow players={players} groupId={groupId} currentUserId="admin" onMatchEnd={vi.fn()} onSessionEnd={vi.fn()} t={t}/>);
  fireEvent.change(screen.getByRole('searchbox',{name:'Pesquisar jogadores'}),{target:{value:'nome inexistente'}});
  expect(screen.getByText('Nenhum jogador encontrado.')).toBeInTheDocument();
  click('Iniciar Pelada');
@@ -64,4 +66,19 @@ test('montagem por chegada usa check-ins reais e preserva a ordem e as reservas'
  expect(session.allTeams[0].map(p=>p.id)).toEqual(order.slice(0,2));
  expect(session.allTeams[1].map(p=>p.id)).toEqual(order.slice(2,4));
  expect(session.allTeams.flat().map(p=>p.id)).toEqual(order);
+ const late=players[6].id;
+ act(()=>agenda.onChange([...order,late].map((id,i)=>({playerId:id,status:'confirmed',checkedInAt:i+1}))));
+ await waitFor(()=>expect(loadMatchFlowState(groupId).session.allTeams[2].map(p=>p.id)).toEqual([order[4],late]));
+ expect(loadMatchFlowState(groupId).config.reservePriorityIds).toEqual([order[4],late]);
+ click('Começar primeira partida');
+ const liveLate=players[7].id;
+ act(()=>agenda.onChange([...order,late,liveLate].map((id,i)=>({playerId:id,status:'confirmed',checkedInAt:i+1}))));
+ await waitFor(()=>expect(loadMatchFlowState(groupId).session.allTeams[2].map(p=>p.id)).toEqual([order[4],late,liveLate]));
+ fireEvent.click(container.querySelector('.rdp-live-player'));
+ click('Substituir');
+ const dialog=screen.getByRole('dialog',{name:'Substituir jogador'});
+ const priority=within(dialog).getByText('Prioridade na reserva').closest('button');
+ expect(priority).toHaveTextContent(players.find(p=>p.id===order[4]).name);
+ fireEvent.click(priority);
+ await waitFor(()=>expect(loadMatchFlowState(groupId).config.reservePriorityIds).toEqual([late,liveLate,order[0]]));
 });

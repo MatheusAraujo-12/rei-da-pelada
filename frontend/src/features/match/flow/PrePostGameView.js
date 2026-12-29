@@ -10,6 +10,7 @@ const PrePostGameView = ({
     allTeams = [],
     benchIndex,
     benchPlayers = [],
+    prioritizeArrival=false,
     benchPreferenceIds = new Set(),
     waitingTeamEntries = [],
     matchHistory = [],
@@ -149,7 +150,7 @@ const PrePostGameView = ({
                                 {benchPlayers.length === 0 ? (
                                     <p className="text-xs text-slate-400">{tr("Nenhum jogador disponível.")}</p>
                                 ) : (
-                                    benchPlayers.map(p => {
+                                    benchPlayers.map((p,index) => {
                                         const avatar = p.photoURL || p.avatarURL || null;
                                         const initials = p.name ? p.name.split(' ').map(s => s[0]).join('').slice(0, 2).toUpperCase() : '?';
                                         return (
@@ -163,7 +164,8 @@ const PrePostGameView = ({
                                                         )}
                                                     </div>
                                                     <span className="text-sm font-semibold text-white truncate">
-                                                        {p.name}
+                                                        {prioritizeArrival?`${index+1}. `:''}{p.name}
+                                                        {prioritizeArrival&&index===0&&<small className="block text-emerald-300">{tr("Prioridade na reserva")}</small>}
                                                         {benchPreferenceIds.has(p.id) && <span className="ml-1 text-[10px] text-yellow-300 uppercase">({t('fixo no banco')})</span>}
                                                     </span>
                                                 </div>

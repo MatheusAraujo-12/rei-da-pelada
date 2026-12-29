@@ -308,12 +308,33 @@ service cloud.firestore {
                 ? request.resource.data.confirmedAt == resource.data.confirmedAt
                 : request.resource.data.confirmedAt == request.time);
           }
+          function selfCheckInWindow() {
+            let event = get(/databases/$(database)/documents/groups/$(groupId)/scheduledEvents/$(eventId)).data;
+            return request.time.toMillis() >= event.startsAt - 3600000
+              && request.time.toMillis() <= event.startsAt + 86400000;
+          }
+          function newCheckInIsValid() {
+            return request.resource.data.get('checkedInAt',null) == null
+              || request.resource.data.checkedInAt == request.time;
+          }
+          function checkInUpdateIsValid() {
+            return request.resource.data.get('checkedInAt',null) == resource.data.get('checkedInAt',null)
+              || newCheckInIsValid();
+          }
+          function ownAttendanceUpdate() {
+            let before = resource.data.get('checkedInAt',null);
+            let after = request.resource.data.get('checkedInAt',null);
+            return request.auth.uid == playerId && (
+              (before == null && after == null)
+              || (before == null && after == request.time && selfCheckInWindow())
+              || (before != null && after == before && request.resource.data.status == 'confirmed')
+            );
+          }
           allow read: if isGroupMember(groupId);
-          allow create: if isGroupMember(groupId) && validAttendance() && validNewConfirmation()
-            && (isGroupAdmin(groupId) || (request.auth.uid == playerId && request.resource.data.get('checkedInAt',null) == null));
-          allow update: if isGroupMember(groupId) && validAttendance() && validConfirmationUpdate()
-            && (isGroupAdmin(groupId) || (request.auth.uid == playerId
-              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','confirmedAt','updatedAt'])));
+          allow create: if isGroupMember(groupId) && validAttendance() && validNewConfirmation() && newCheckInIsValid()
+            && (isGroupAdmin(groupId) || (request.auth.uid == playerId && (request.resource.data.get('checkedInAt',null) == null || selfCheckInWindow())));
+          allow update: if isGroupMember(groupId) && validAttendance() && validConfirmationUpdate() && checkInUpdateIsValid()
+            && (isGroupAdmin(groupId) || ownAttendanceUpdate());
           allow delete: if false;
         }
       }

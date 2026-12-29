@@ -5,6 +5,7 @@ const ReservePanel = ({
     isOpen,
     onClose,
     reserves = [],
+    prioritizeArrival=false,
     teamLabels = [],
     teamOptions = [],
     excludeIndices = [],
@@ -42,9 +43,9 @@ const ReservePanel = ({
                 {reserves.length === 0 ? (
                     <p className="text-xs text-slate-400">{tr("Nenhum jogador disponível.")}</p>
                 ) : (
-                    reserves.map((p) => (
+                    reserves.map((p,index) => (
                         <div key={p.id} className="flex items-center justify-between gap-2 rounded-lg border border-yellow-500/20 bg-gray-800/40 px-3 py-2">
-                            <span className="text-sm font-semibold text-white truncate">{p.name}</span>
+                            <span className="text-sm font-semibold text-white truncate">{prioritizeArrival?`${index+1}. `:''}{p.name}{prioritizeArrival&&index===0&&<small className="block text-emerald-300">{tr("Prioridade na reserva")}</small>}</span>
                             <div className="flex items-center gap-2">
                                 <select
                                     className="bg-gray-800 text-white text-xs rounded p-1 border border-gray-600"

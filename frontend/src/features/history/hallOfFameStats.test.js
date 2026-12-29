@@ -1,4 +1,4 @@
-import {aggregateRankings, dayKey, filterMatchesByPeriod, getMatchDate, rankByMetric} from './hallOfFameStats';
+import {aggregateRankings, aggregatePeladaAwards, dayKey, filterMatchesByPeriod, getMatchDate, rankByMetric} from './hallOfFameStats';
 
 const p = (id,name) => ({id,name});
 const makeMatch = (date, stats, teams = {}) => ({date, teams, playerStats: stats});
@@ -33,4 +33,18 @@ test('empates compartilham classificação e todos os vencedores do dia são man
 test('ranking nao exibe IDs fantasma quando a escalacao confirma os participantes', () => {
   const result=aggregateRankings([], [makeMatch(new Date(2026,11,27),{a:{goals:1},ghost:{goals:10}}, {teamA:[p('a','Ana')],teamB:[p('b','Bruno')]})]);
   expect(rankByMetric(result.totals,'goals').map(x=>x.id)).toEqual(['a']);
+});
+
+test('destaques de peladas diferentes no mesmo dia nunca somam e usam partidas editadas',()=>{
+    const players=[p('a','Ana'),p('b','Bruno')];
+    const date=new Date(2026,11,29,15);
+    const first={id:'m1',...makeMatch(date,{a:{goals:7}})};
+    const second={id:'m2',...makeMatch(date,{b:{goals:2}})};
+    const third={id:'m3',...makeMatch(new Date(+date+86400000),{b:{goals:1}})};
+    const ongoing={id:'open',...makeMatch(date,{a:{goals:99}})};
+    const sessions=[{id:'early',date,matchIds:['m1']},{id:'late',date:new Date(+date+3600000),matchIds:['m2','m3'],matches:[{...second,playerStats:{a:{goals:99}}}]}];
+    const awards=aggregatePeladaAwards(players,[first,second,third,ongoing],sessions);
+    expect(awards.map(x=>x.id)).toEqual(['late','early']);
+    expect(rankByMetric(awards[0].players,'goals').map(x=>[x.id,x.value])).toEqual([['b',3]]);
+    expect(rankByMetric(awards[1].players,'goals')[0].value).toBe(7);
 });

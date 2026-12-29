@@ -1,4 +1,6 @@
-const millis = value => typeof value === 'number' ? value : typeof value?.toMillis === 'function' ? value.toMillis() : value?.seconds != null ? value.seconds * 1000 : Infinity;
+export const attendanceMillis = value => typeof value === 'number' ? value : typeof value?.toMillis === 'function' ? value.toMillis() : value?.seconds != null ? value.seconds * 1000 + (value.nanoseconds||0)/1e6 : Infinity;
+const millis = attendanceMillis;
+export const canSelfCheckIn = (event, now=Date.now()) => event?.status==='scheduled' && now>=event.startsAt-3600000 && now<=event.startsAt+86400000;
 export const validateEvent = ({startsAt,location,capacity}, now=Date.now()) => {
     if (!Number.isFinite(startsAt) || startsAt <= now) return 'Escolha um horário futuro.';
     if (!location?.trim() || location.trim().length > 120) return 'Informe o local (até 120 caracteres).';

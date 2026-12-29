@@ -13,6 +13,7 @@ export const useMatchFlowPersistence = ({
     winnerStreak,
     selectedPlayerIds,
     arrivalPlayerIds,
+    reservePriorityIds,
     benchPreferenceIds,
     numberOfTeams,
     drawType,
@@ -31,6 +32,7 @@ export const useMatchFlowPersistence = ({
     setWinnerStreak,
     setSelectedPlayerIds,
     setArrivalPlayerIds,
+    setReservePriorityIds,
     setBenchPreferenceIds,
     setNumberOfTeams,
     setDrawType,
@@ -52,6 +54,7 @@ export const useMatchFlowPersistence = ({
             if (savedState.config) {
                 setSelectedPlayerIds(new Set(savedState.config.selectedPlayerIds || []));
                 setArrivalPlayerIds(savedState.config.arrivalPlayerIds || []);
+                setReservePriorityIds(savedState.config.reservePriorityIds || []);
                 setNumberOfTeams(savedState.config.numberOfTeams || 2);
                 setDrawType(savedState.config.drawType || 'self');
                 setStreakLimit(savedState.config.streakLimit ?? 2);
@@ -89,6 +92,7 @@ export const useMatchFlowPersistence = ({
         setPlayersPerTeam,
         setSelectedPlayerIds,
         setArrivalPlayerIds,
+        setReservePriorityIds,
         setSessionPlayerStats,
         setSessionNotes,
         setSetupMode,
@@ -122,6 +126,7 @@ export const useMatchFlowPersistence = ({
                 ...(loadMatchFlowState(groupId).config || {}),
                 selectedPlayerIds: Array.from(selectedPlayerIds),
                 arrivalPlayerIds,
+                reservePriorityIds,
                 benchPreferenceIds: Array.from(benchPreferenceIds),
                 numberOfTeams,
                 drawType,
@@ -144,6 +149,7 @@ export const useMatchFlowPersistence = ({
         playersPerTeam,
         selectedPlayerIds,
         arrivalPlayerIds,
+        reservePriorityIds,
         sessionPlayerStats,
         sessionNotes,
         setupMode,

@@ -8,6 +8,8 @@ import {
     reorderWaitingTeams,
     getPlayersOutsideCurrentGame,
     getPlayingTeams,
+    getBenchQueue,
+    updateReservePriority,
 } from './matchStateSelectors';
 
 const p = (id, name = `Jogador ${id}`) => ({ id: String(id), name });
@@ -23,6 +25,16 @@ const buildState = (overrides = {}) => ({
         [p(9), p(10)],      // bench (índice 4 = getBenchIndex(4))
     ],
     ...overrides,
+});
+
+test('prioridade mantém quem já esperava e coloca quem acaba de sair no final da fila',()=>{
+    const state=buildState();
+    const before=updateReservePriority([],getBenchQueue(state),['9','5','6','7','8','10']);
+    expect(before).toEqual(['9','5','6','7','8','10']);
+    const after=buildState({allTeams:[[p(9),p(2)],[p(3),p(4)],[p(5),p(6)],[p(7),p(8)],[p(1),p(10),p(11)]]});
+    const updated=updateReservePriority(before,getBenchQueue(after),['1','9','5','6','7','8','10','11']);
+    expect(updated).toEqual(['5','6','7','8','10','1','11']);
+    expect(getAvailableSubstitutes({...after,reservePriorityIds:updated}).map(player=>player.id)).toEqual(updated);
 });
 
 describe('getActiveTeamIds', () => {

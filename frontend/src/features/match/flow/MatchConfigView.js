@@ -150,7 +150,7 @@ const MatchConfigView = ({
                     <h3 className="text-xl font-semibold text-yellow-400">{tr(arrivalMode ? "Registrar chegadas" : "Selecione os Jogadores")}</h3>
                     <span className="text-sm text-yellow-400">{tr(arrivalMode ? "Chegaram:" : "Selecionados:")+" "}{selection.size}</span>
                 </div>
-                {arrivalMode && <p className="text-sm text-gray-400 mb-3">{tr(scheduledArrival ? "Chegadas registradas na agenda. Volte à agenda para atualizar a lista." : "Toque nos jogadores na ordem em que chegarem. Toque novamente para desfazer a chegada.")}</p>}
+                {arrivalMode && <p className="text-sm text-gray-400 mb-3">{tr(scheduledArrival ? "Chegadas da agenda atualizadas em tempo real." : "Toque nos jogadores na ordem em que chegarem. Toque novamente para desfazer a chegada.")}</p>}
                 <label className="flex items-center gap-2 bg-gray-800 border border-gray-600 rounded-lg px-3 mb-3 text-gray-300"><LucideSearch size={18}/><input type="search" aria-label={tr("Pesquisar jogadores")} placeholder={tr("Pesquisar jogadores")} value={search} onChange={e=>setSearch(e.target.value)} className="w-full min-w-0 bg-transparent min-h-11 text-white outline-none"/></label>
                 {!filtered.length && <p className="text-sm text-gray-400 mb-3">{tr("Nenhum jogador encontrado.")}</p>}
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">

@@ -7,7 +7,7 @@ export const useGroupSessions = ({user,activeGroupId,currentView}) => {
     const savedSessions=data.scope===scope?data.items:[];
     const setSavedSessions=value=>setData(previous=>({scope,items:typeof value==='function'?value(previous.scope===scope?previous.items:[]):value}));
     useEffect(()=>{
-        if(!scope||currentView!==APP_VIEWS.SESSIONS)return;
+        if(!scope||![APP_VIEWS.SESSIONS,APP_VIEWS.HALL_OF_FAME].includes(currentView))return;
         let active=true;
         const unsubscribe=sessionApi.subscribeToSessions(activeGroupId,items=>{if(active)setData({scope,items});},error=>console.error('Falha ao carregar sessões:',error));
         return ()=>{active=false;unsubscribe();};

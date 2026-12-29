@@ -5,7 +5,7 @@ import {loadMatchFlowState} from '../matches/services/matchLocalStorage';
 vi.mock('../club/clubRepository',()=>({subscribeGroup:(_,cb)=>{cb({});return ()=>{};}}));
 const api=vi.hoisted(()=>({attendance:vi.fn(),save:vi.fn(),rows:[]}));
 vi.mock('./agendaRepository',()=>({
-  subscribeEvents:(_,callback)=>{callback([{id:'event1',startsAt:Date.now()+3600000,location:'Campo Central',capacity:2,status:'scheduled'}]);return ()=>{};},
+  subscribeEvents:(_,callback)=>{callback([{id:'event1',startsAt:Date.now()+1800000,location:'Campo Central',capacity:2,status:'scheduled'}]);return ()=>{};},
   subscribeAttendance:(_,__,callback)=>{callback(api.rows);return ()=>{};},
   recordAttendance:api.attendance,saveEvent:api.save,
 }));
@@ -43,6 +43,12 @@ test('admin pode registrar a chegada de quem não confirmou',async()=>{
   render(<AgendaScreen groupId="g" userId="a" players={players} isAdmin/>);
   fireEvent.change(screen.getByRole('combobox',{name:'Adicionar jogador'}),{target:{value:'c'}});
   fireEvent.click(screen.getByRole('button',{name:'Registrar chegada'}));
+  expect(api.attendance).toHaveBeenCalledWith(expect.objectContaining({playerId:'c',status:'confirmed',checkIn:true}));
+  await screen.findByText('Lista atualizada.');
+});
+test('jogador registra a própria chegada sem depender do administrador',async()=>{
+  render(<AgendaScreen groupId="g" userId="c" players={players} isAdmin={false}/>);
+  fireEvent.click(screen.getByRole('button',{name:'Cheguei!'}));
   expect(api.attendance).toHaveBeenCalledWith(expect.objectContaining({playerId:'c',status:'confirmed',checkIn:true}));
   await screen.findByText('Lista atualizada.');
 });

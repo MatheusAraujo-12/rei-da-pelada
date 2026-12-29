@@ -19,6 +19,7 @@ import TeamSwapModal from './components/TeamSwapModal';
 
 const ActiveMatch = ({
     teams: allTeams,
+    reservePriorityIds,
     numberOfTeams = 2,
     activeTeamIds = [0, 1],
     onMatchEnd,
@@ -89,7 +90,8 @@ const ActiveMatch = ({
         allTeams: safeAllTeams,
         numberOfTeams,
         activeTeamIds,
-    }), [activeTeamIds, numberOfTeams, safeAllTeams]);
+        reservePriorityIds,
+    }), [activeTeamIds, numberOfTeams, safeAllTeams,reservePriorityIds]);
     const availableSwapTargets = useMemo(() => {
         if (!playerToSwap?.player?.id || !playerToSwap?.teamKey) return [];
         const targetTeam = playerToSwap.teamKey === 'teamA'
@@ -425,6 +427,7 @@ const ActiveMatch = ({
         allTeams: safeAllTeams,
         numberOfTeams,
         activeTeamIds,
+        reservePriorityIds,
     });
     const waitingTeams = useMemo(() => {
         return getWaitingTeams({
@@ -529,6 +532,7 @@ const ActiveMatch = ({
                 onClose={() => setIsSubModalOpen(false)} 
                 playerOut={playerToSubstitute} 
                 availableSubs={availableSubsForPlayer} 
+                prioritizeArrival={Array.isArray(reservePriorityIds)}
                 onConfirm={handleConfirmSubstitution}
                 t={t}
             />
@@ -618,6 +622,7 @@ const ActiveMatch = ({
                     isOpen={showBench}
                     onClose={() => setShowBench(false)}
                     reserves={benchPlayers}
+                    prioritizeArrival={Array.isArray(reservePriorityIds)}
                     teamOptions={activeTeamOptions}
                     teamLabels={activeTeamOptions.map((option) => option.activeLabel)}
                     excludeIndices={[]}

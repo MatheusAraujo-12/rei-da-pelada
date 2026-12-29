@@ -6,7 +6,9 @@ import * as matchApi from '../../services/api/matchApi';
 import useMatchFlowPersistence from './hooks/useMatchFlowPersistence';
 import { clearLiveMatchState, clearMatchFlowSession, clearMatchFlowStorage, loadMatchFlowState } from './services/matchLocalStorage';
 import rebuildTeamsIfNeeded from './utils/rebuildTeamsIfNeeded';
-import { getActiveTeamOptions, getBenchQueue, getFixedTeamOptions, getOutsideTeamEntries, getPlayingTeams, getWaitingTeams, reorderWaitingTeams } from './utils/matchStateSelectors';
+import { getActiveTeamOptions, getBenchQueue, getFixedTeamOptions, getOutsideTeamEntries, getPlayingTeams, getWaitingTeams, reorderWaitingTeams, updateReservePriority } from './utils/matchStateSelectors';
+import { subscribeAttendance } from '../agenda/agendaRepository';
+import { getArrivalPlayerIds } from '../agenda/agendaModel';
 import { movePlayerIntoActiveTeam, movePlayerToBench, movePlayerToTeam } from './services/preMatchLineup';
 import { deepClone } from './utils/matchTransformers';
 import { createLiveMatchId } from './utils/liveMatchState';
@@ -27,6 +29,8 @@ const MatchFlow = ({ players, groupId, currentUserId, onMatchEnd, onSessionEnd, 
     const [step, setStep] = useState('config');
     const [selectedPlayerIds, setSelectedPlayerIds] = useState(new Set());
     const [arrivalPlayerIds, setArrivalPlayerIds] = useState([]);
+    const [reservePriorityIds,setReservePriorityIds]=useState([]);
+    const [arrivalSnapshot,setArrivalSnapshot]=useState(null);
     const [benchPreferenceIds, setBenchPreferenceIds] = useState(new Set());
     const [allTeams, setAllTeams] = useState([]);
     const [matchHistory, setMatchHistory] = useState([]);
@@ -59,6 +63,7 @@ const MatchFlow = ({ players, groupId, currentUserId, onMatchEnd, onSessionEnd, 
         winnerStreak,
         selectedPlayerIds,
         arrivalPlayerIds,
+        reservePriorityIds,
         benchPreferenceIds,
         numberOfTeams,
         drawType,
@@ -77,6 +82,7 @@ const MatchFlow = ({ players, groupId, currentUserId, onMatchEnd, onSessionEnd, 
         setWinnerStreak,
         setSelectedPlayerIds,
         setArrivalPlayerIds,
+        setReservePriorityIds,
         setBenchPreferenceIds,
         setNumberOfTeams,
         setDrawType,
@@ -97,10 +103,44 @@ const MatchFlow = ({ players, groupId, currentUserId, onMatchEnd, onSessionEnd, 
         scheduledEventId.current=config.scheduledEventId||null;
         setSelectedPlayerIds(new Set(config.selectedPlayerIds||[]));
         setArrivalPlayerIds(config.arrivalPlayerIds||[]);
+        setReservePriorityIds([]);
         setSetupMode(config.setupMode||'auto');
         setBenchPreferenceIds(new Set(config.benchPreferenceIds||[]));
         setAllTeams([]);setAvailablePlayersForSetup([]);setStep("config");
     },[visible,step,groupId]);
+
+    const eventId=scheduledEventId.current;
+    useEffect(()=>{
+        setArrivalSnapshot(null);
+        if(!eventId||setupMode!=='arrival')return;
+        let subscribed=true;
+        const unsubscribe=subscribeAttendance(groupId,eventId,rows=>{
+            if(subscribed)setArrivalSnapshot({eventId,ids:getArrivalPlayerIds({confirmed:rows.filter(r=>r.status==='confirmed'),waiting:[]})});
+        },error=>console.error('Falha ao sincronizar chegadas:',error));
+        return()=>{subscribed=false;unsubscribe?.();};
+    },[groupId,eventId,setupMode]);
+    useEffect(()=>{
+        if(setupMode!=='arrival'||!eventId||arrivalSnapshot?.eventId!==eventId)return;
+        const ids=arrivalSnapshot.ids.filter(id=>players.some(p=>p.id===id));
+        setArrivalPlayerIds(previous=>JSON.stringify(previous)===JSON.stringify(ids)?previous:ids);
+        if(!['pre_game','in_game','post_game'].includes(step)||!allTeams.length)return;
+        const rosterIds=new Set(allTeams.flat().map(p=>p.id));
+        const newcomers=ids.filter(id=>!rosterIds.has(id));
+        if(!newcomers.length)return;
+        const additions=newcomers.map(id=>players.find(p=>p.id===id)).filter(Boolean);
+        setAllTeams(previous=>{
+            const seen=new Set(previous.flat().map(p=>p.id));
+            const next=previous.map(team=>[...team]);
+            const bench=Math.max(2,Number(numberOfTeams)||2);
+            next[bench]=[...(next[bench]||[]),...additions.filter(p=>!seen.has(p.id))];
+            return next;
+        });
+        setSelectedPlayerIds(previous=>new Set([...previous,...newcomers]));
+    },[arrivalSnapshot,eventId,setupMode,step,allTeams,players,selectedPlayerIds,numberOfTeams]);
+    useEffect(()=>{
+        if(setupMode!=='arrival'||!['pre_game','in_game','post_game'].includes(step)||!allTeams.length)return;
+        setReservePriorityIds(previous=>updateReservePriority(previous,getBenchQueue({allTeams,numberOfTeams,activeTeamIds}),arrivalPlayerIds));
+    },[setupMode,step,allTeams,numberOfTeams,activeTeamIds,arrivalPlayerIds]);
 
     useEffect(() => {
         if (!Array.isArray(allTeams) || allTeams.length === 0) return;
@@ -226,6 +266,7 @@ const MatchFlow = ({ players, groupId, currentUserId, onMatchEnd, onSessionEnd, 
         clearLiveMatchState(groupId);
         scheduledEventId.current=null;
         setArrivalPlayerIds([]);
+        setReservePriorityIds([]);
         setIsEditModeActive(false);
         setAllTeams([]);
         setMatchHistory([]);
@@ -507,6 +548,7 @@ const MatchFlow = ({ players, groupId, currentUserId, onMatchEnd, onSessionEnd, 
         setWinnerStreak({teamId:null,count:0});
         scheduledEventId.current=null;
         setArrivalPlayerIds([]);
+        setReservePriorityIds([]);
         clearMatchFlowStorage(groupId);
         clearLiveMatchState(groupId);
         if (liveMatchId) {
@@ -618,6 +660,7 @@ const MatchFlow = ({ players, groupId, currentUserId, onMatchEnd, onSessionEnd, 
     if (step === 'in_game') {
         return <ActiveMatch key={liveMatchId || "live-default"} visible={visible} 
             teams={allTeams}
+            reservePriorityIds={setupMode==='arrival'?reservePriorityIds:undefined}
             numberOfTeams={numberOfTeams}
             activeTeamIds={activeTeamIds}
             onMatchEnd={handleSingleMatchEnd}
@@ -653,7 +696,7 @@ const MatchFlow = ({ players, groupId, currentUserId, onMatchEnd, onSessionEnd, 
         const { teamA, teamB } = getPlayingTeams({ allTeams, numberOfTeams, activeTeamIds });
         const benchIndex = Math.max(2, Number(numberOfTeams) || 2);
         const waitingTeamEntries = getOutsideTeamEntries({ allTeams, numberOfTeams, activeTeamIds });
-        const benchPlayers = getBenchQueue({ allTeams, numberOfTeams, activeTeamIds });
+        const benchPlayers = getBenchQueue({ allTeams, numberOfTeams, activeTeamIds, reservePriorityIds:setupMode==='arrival'?reservePriorityIds:undefined });
 
         const sessionPlayers = (players || []).filter(p => p && selectedPlayerIds.has(p.id));
         return (
@@ -665,6 +708,7 @@ const MatchFlow = ({ players, groupId, currentUserId, onMatchEnd, onSessionEnd, 
                     allTeams={allTeams}
                     benchIndex={benchIndex}
                     benchPlayers={benchPlayers}
+                    prioritizeArrival={setupMode==='arrival'}
                     benchPreferenceIds={benchPreferenceIds}
                     waitingTeamEntries={waitingTeamEntries}
                     activeTeamOptions={activeTeamOptions}

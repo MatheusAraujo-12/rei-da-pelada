@@ -2,7 +2,7 @@ import {useTranslation as useUiTranslation} from '../../utils/useTranslation';
 import ConfirmationModal from '../../components/ConfirmationModal';
 import React, {useEffect,useMemo,useState} from 'react';
 import {LucideCalendar,LucideMapPin,LucideUsers,LucideCheckCircle,LucideClock,LucideShare2,LucidePlus,LucideEdit} from 'lucide-react';
-import {buildAttendance,getDraftPlayerIds,getArrivalPlayerIds,validateEvent} from './agendaModel';
+import {buildAttendance,getDraftPlayerIds,getArrivalPlayerIds,validateEvent,canSelfCheckIn,attendanceMillis} from './agendaModel';
 import * as api from './agendaRepository';
 import {subscribeGroup} from '../club/clubRepository';
 import {hasResumableSession,loadMatchFlowState,saveMatchFlowConfig} from '../matches/services/matchLocalStorage';
@@ -29,6 +29,8 @@ export default function AgendaScreen({groupId,userId,groupName,players=[],isAdmi
     const [error,setError]=useState('');
     const [notice,setNotice]=useState('');
     const [addPlayerId,setAddPlayerId]=useState('');
+    const [now,setNow]=useState(Date.now);
+    useEffect(()=>{const timer=setInterval(()=>setNow(Date.now()),15000);return()=>clearInterval(timer);},[]);
     useEffect(()=>api.subscribeEvents(groupId,list=>{setEvents(list);setLoading(false);},e=>{setError('Não foi possível carregar a agenda. Confira a conexão e as permissões.');setLoading(false);console.error(e);}),[groupId]);
     const event=events.find(item=>item.id===selected)||events.find(item=>item.status==='scheduled' && item.startsAt>=Date.now()-86400000);
     useEffect(()=>{
@@ -54,6 +56,7 @@ export default function AgendaScreen({groupId,userId,groupName,players=[],isAdmi
     const arrivalIds=getArrivalPlayerIds(attendance);
     const checkedIn=arrivalIds.length;
     const active=event?.status==='scheduled';
+    const selfCheckInOpen=canSelfCheckIn(event,now);
     const act=async(fn,message)=>{
         if (busy) return;
         setBusy(true);setError('');setNotice('');
@@ -83,7 +86,7 @@ export default function AgendaScreen({groupId,userId,groupName,players=[],isAdmi
         else {await navigator.clipboard.writeText(text);setNotice('Convite copiado. Cole no grupo do WhatsApp.');}
     });
     const renderRow=(row,waiting=false)=><div key={row.playerId} className="flex items-center gap-3 px-3 py-3 border-b border-gray-800 last:border-0">
-        <Avatar player={profiles.get(row.playerId)}/><div className="flex-1 min-w-0"><p className="font-semibold truncate">{row.checkedInAt?`${arrivalIds.indexOf(row.playerId)+1}. `:''}{profiles.get(row.playerId)?.name}</p><p className="text-xs text-gray-400">{row.checkedInAt?tr("Chegou ao campo"):waiting?tr("Lista de espera"):profiles.get(row.playerId)?.position||tr("Confirmado")}</p></div>
+        <Avatar player={profiles.get(row.playerId)}/><div className="flex-1 min-w-0"><p className="font-semibold truncate">{row.checkedInAt?`${arrivalIds.indexOf(row.playerId)+1}. `:''}{profiles.get(row.playerId)?.name}</p><p className="text-xs text-gray-400">{row.checkedInAt?`${tr("Chegou ao campo")} · ${new Date(attendanceMillis(row.checkedInAt)).toLocaleTimeString(uiLocale,{hour:'2-digit',minute:'2-digit',second:'2-digit'})}`:waiting?tr("Lista de espera"):profiles.get(row.playerId)?.position||tr("Confirmado")}</p></div>
         {isAdmin&&active&&<button type="button" aria-label={tr("Check-in")+" "+profiles.get(row.playerId)?.name} aria-pressed={Boolean(row.checkedInAt)} disabled={busy} onClick={()=>updateAttendance(row.playerId,'confirmed',!row.checkedInAt)} className={row.checkedInAt?'rounded-lg bg-emerald-950 text-emerald-300 p-2':'rounded-lg border border-gray-700 text-gray-300 p-2'}><LucideCheckCircle size={23}/></button>}
     </div>;
     return <section className="rdp-agenda text-white space-y-4">
@@ -103,6 +106,7 @@ export default function AgendaScreen({groupId,userId,groupName,players=[],isAdmi
                 <div className="rdp-event-progress" role="progressbar" aria-label={tr("Vagas preenchidas")} aria-valuemin={0} aria-valuemax={event.capacity} aria-valuenow={attendance.confirmed.length}><div style={{width:(attendance.confirmed.length/event.capacity*100)+'%'}}/></div>
                 <div className="rdp-event-score relative grid grid-cols-3 text-center"><div className="rdp-event-score-cell p-3"><p className="text-2xl font-black tabular-nums">{attendance.confirmed.length}<span className="text-sm text-gray-400">/{event.capacity}</span></p><p className="text-xs text-gray-300">{tr("Confirmados")}</p></div><div className="rdp-event-score-cell p-3"><p className="text-2xl font-black tabular-nums">{attendance.waiting.length}</p><p className="text-xs text-gray-300">{tr("Espera")}</p></div><div className="rdp-event-score-cell p-3"><p className="text-2xl font-black tabular-nums">{checkedIn}</p><p className="text-xs text-gray-300">{tr("Check-in")}</p></div></div>
                 {active&&profiles.has(userId)&&<div className="relative flex gap-2"><button disabled={busy||Boolean(own?.checkedInAt)} aria-pressed={own?.status==='confirmed'} onClick={()=>updateAttendance(userId,'confirmed')} className={primary+' flex-1'}>{own?.status==='confirmed'?tr("Presença confirmada"):tr("Confirmar presença")}</button><button disabled={busy||Boolean(own?.checkedInAt)} aria-pressed={own?.status==='declined'} onClick={()=>updateAttendance(userId,'declined')} className={secondary+' flex-1'}>{tr("Não vou")}</button></div>}
+                {active&&profiles.has(userId)&&<div className="relative space-y-1"><button type="button" disabled={busy||Boolean(own?.checkedInAt)||!selfCheckInOpen} onClick={()=>updateAttendance(userId,'confirmed',true)} className={primary+' w-full flex items-center justify-center gap-2'}><LucideCheckCircle size={21}/>{own?.checkedInAt?`${tr("Chegada registrada")} · ${arrivalIds.indexOf(userId)+1}º`:tr("Cheguei!")}</button>{!selfCheckInOpen&&!own?.checkedInAt&&<p className="text-xs text-emerald-100">{tr("O check-in abre uma hora antes da pelada.")}</p>}</div>}
                 {isAdmin&&active&&<div className="relative flex gap-2"><button className={secondary+' flex-1 flex justify-center items-center gap-2'} onClick={()=>openForm(event)}><LucideEdit size={16}/>{" "+tr("Alterar")}</button><button disabled={busy} className={secondary+' flex-1 text-rose-300'} onClick={()=>setCancelEventId(event.id)}>{tr("Desmarcar")}</button></div>}
                 {isAdmin&&event.status==='completed'&&event.sessionId&&onManageSession&&<button type="button" className={primary+' w-full'} disabled={busy} onClick={()=>act(()=>onManageSession(event.sessionId))}>{tr("Administrar pelada encerrada")}</button>}
             </article>

@@ -86,6 +86,22 @@ export const aggregateRankings = (players = [], matches = []) => {
     return { totals: [...totals.values()], days: [...days.entries()].sort(([a], [b]) => b.localeCompare(a)).map(([date, records]) => ({date, players: [...records.values()]})) };
 };
 
+// The awards belong to a completed session, not to the calendar day or
+// leaderboard period. Canonical match records take precedence after edits.
+export const aggregatePeladaAwards = (players=[],matches=[],sessions=[]) => {
+    const byId = new Map(matches.filter(m=>m?.id!=null).map(m=>[String(m.id),m]));
+    return sessions.flatMap(session=>{
+        if (!session?.id) return [];
+        const embedded=Array.isArray(session.matches)?session.matches:[];
+        const ids=Array.isArray(session.matchIds)?[...new Set(session.matchIds.filter(Boolean).map(String))]:[];
+        const records=ids.length?ids.map(id=>byId.get(id)).filter(Boolean):embedded.map(m=>byId.get(String(m?.id))||m).filter(Boolean);
+        const date=getMatchDate({date:session.playedAt,endedAt:session.date})||getMatchDate(records[0]);
+        if(!records.length||!date)return [];
+        const datedRecords=records.map(m=>getMatchDate(m)?m:{...m,date});
+        return [{id:String(session.id),date:dayKey(date),timestamp:date.getTime(),title:session.title||session.location||'',players:aggregateRankings(players,datedRecords).totals,matchCount:records.length}];
+    }).sort((a,b)=>b.timestamp-a.timestamp||b.id.localeCompare(a.id));
+};
+
 export const rankByMetric = (players = [], key) => {
     if (!RANKING_METRICS.some(metric => metric.key === key)) return [];
     let lastValue = null;

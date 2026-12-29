@@ -2663,5 +2663,11 @@ uiTranslations.push(
  ["Aguardando mais jogadores para formar os times por ordem de chegada.","Waiting for more players to form teams in arrival order.","Esperando más jugadores para formar los equipos por orden de llegada."],
  ["Preparar por ordem de chegada","Set up by arrival order","Preparar por orden de llegada"],
  ["Marque o check-in de quem chegou ao campo. Na ordem de chegada, apenas esses jogadores entram na escalação.","Check in players who have arrived. In arrival order mode, only these players join the lineup.","Registra a quienes llegaron al campo. En el modo por orden de llegada, solo estos jugadores entran en la alineación."],
- ["Confirmados — aguardando chegada","Confirmed — awaiting arrival","Confirmados — esperando llegada"]
+ ["Confirmados — aguardando chegada","Confirmed — awaiting arrival","Confirmados — esperando llegada"],
+ ["Cheguei!","I'm here!","¡Llegué!"],
+ ["Chegada registrada","Arrival recorded","Llegada registrada"],
+ ["O check-in abre uma hora antes da pelada.","Check-in opens one hour before the matchday.","El registro de llegada abre una hora antes de la jornada."],
+ ["Chegadas da agenda atualizadas em tempo real.","Schedule arrivals update in real time.","Las llegadas de la agenda se actualizan en tiempo real."],
+ ["Prioridade na reserva","First in the reserve queue","Prioridad entre suplentes"],
+ ["Nenhuma pelada concluída para exibir os destaques.","No completed matchday to display highlights.","No hay jornadas finalizadas para mostrar los destacados."]
 );

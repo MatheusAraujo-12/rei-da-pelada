@@ -97,7 +97,8 @@ export default function AwardFormation({day,date,groupName}) {
         try {
             const dataUrl=await drawShareImage({attack,midfield,keeper,low,date,groupName,tr});
             const {shareReportImages}=await import('../../native/reportSharing');
-            const result=await shareReportImages({title:tr('Destaques da pelada'),text:'Rei da Pelada • '+date,images:[{filename:'destaques-'+day.date+'.png',dataUrl}]});
+            const sessionSuffix=day.id?'-'+String(day.id).replace(/[^a-zA-Z0-9_-]/g,'').slice(0,70):'';
+            const result=await shareReportImages({title:tr('Destaques da pelada'),text:'Rei da Pelada • '+date,images:[{filename:'destaques-'+day.date+sessionSuffix+'.png',dataUrl}]});
             if(result.method==='download')setStatus('Imagem baixada. Você pode enviar pelo WhatsApp.');
         } catch(e){if(e?.name!=='AbortError')setStatus('Não foi possível compartilhar a imagem. Tente novamente.');}
         finally{setBusy(false);}

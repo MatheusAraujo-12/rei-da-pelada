@@ -1,5 +1,5 @@
 import React from 'react';
-import {fireEvent, render, screen, waitFor} from '@testing-library/react';
+import {fireEvent, render, screen, waitFor,within} from '@testing-library/react';
 import HallOfFame from './HallOfFame';
 import EditMatchModal from './EditMatchModal';
 
@@ -16,6 +16,22 @@ test('Hall permite selecionar métrica e localizar participante por nome sem ace
     fireEvent.change(screen.getByLabelText('Buscar jogador'),{target:{value:'pedro'}});
     fireEvent.click(screen.getByRole('button',{name:'Aplicar filtros'}));
     expect(screen.queryByText('Nenhum jogador encontrado.')).not.toBeInTheDocument();
+});
+
+test('destaques exibem a última pelada concluída e permitem selecionar outra do mesmo dia',()=>{
+    const first={...match,id:'first',playerStats:{a:{goals:5}}};
+    const second={...match,id:'second',playerStats:{b:{goals:2}}};
+    const sessions=[{id:'one',date:new Date(+match.date-60000),matchIds:['first']},{id:'two',date:match.date,matchIds:['second']}];
+    render(<HallOfFame matches={[first,second]} players={[]} sessions={sessions}/>);
+    const awards=screen.getByRole('region',{name:'Destaques da pelada'});
+    expect(within(awards).getByText('Pedro')).toBeInTheDocument();
+    expect(within(awards).queryByText('João')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button',{name:'Filtros'}));
+    fireEvent.change(screen.getByLabelText('Pelada dos destaques'),{target:{value:'one'}});
+    fireEvent.change(screen.getByLabelText('Período'),{target:{value:'all'}});
+    fireEvent.click(screen.getByRole('button',{name:'Aplicar filtros'}));
+    expect(within(awards).getByText('João')).toBeInTheDocument();
+    expect(within(awards).queryByText('Pedro')).not.toBeInTheDocument();
 });
 
 test('salva gols contra de jogador histórico e mantém placar manual até confirmação', async()=>{

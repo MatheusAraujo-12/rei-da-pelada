@@ -109,7 +109,7 @@ const AppContent = ({ state, actions, t }) => {
                 : null;
             break;
         case APP_VIEWS.HALL_OF_FAME:
-            mainComponent = <HallOfFame players={state.players} matches={state.matches} groupName={state.userGroups.find(g=>g.id===state.activeGroupId)?.name} t={t} />;
+            mainComponent = <HallOfFame players={state.players} matches={state.matches} sessions={state.savedSessions} groupName={state.userGroups.find(g=>g.id===state.activeGroupId)?.name} t={t} />;
             break;
         case APP_VIEWS.GROUP:
             mainComponent = (
