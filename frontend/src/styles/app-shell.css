@@ -304,3 +304,29 @@ body.theme-champions {
  .rdp-admin-actions { grid-template-columns:1fr; gap:6px; }
  .rdp-admin-actions button { justify-content:flex-start; min-height:46px; }
 }
+/* Fixed award lineup: striker, two midfielders, keeper and isolated low award. */
+.rdp-formation-fixed { display:grid; grid-template-columns:minmax(0,1fr); max-width:760px; margin-inline:auto; }
+.rdp-formation-fixed .rdp-pitch { padding:22px 18px 18px; }
+.rdp-formation-fixed .rdp-pitch-row { min-height:150px; padding:12px 4px 16px; border-top:0; }
+.rdp-formation-fixed .rdp-pitch-row + .rdp-pitch-row { border-top:1px solid #d4edd11c; }
+.rdp-formation-fixed .rdp-pitch-midfield .rdp-pitch-slots { width:76%; }
+.rdp-formation-fixed .rdp-pitch-bottom { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:start; gap:10px; width:100%; }
+.rdp-formation-fixed .rdp-keeper-slot { grid-column:2; min-width:0; }
+.rdp-formation-fixed .rdp-formation-low { grid-column:3; justify-self:end; width:min(100%,155px); min-width:0; border-radius:18px; padding:10px 6px; background:linear-gradient(140deg,#38291e,#1d2118); border:1px solid #8f6747; }
+.rdp-formation-fixed .rdp-formation-low .rdp-formation-winners { grid-template-columns:minmax(0,1fr); }
+.rdp-formation-fixed .rdp-formation-low .rdp-formation-award { white-space:normal; border-radius:10px; }
+.rdp-formation-fixed .rdp-pitch-goal { padding-bottom:4px; }
+.rdp-formation-share { display:flex; align-items:center; flex-wrap:wrap; gap:12px; justify-content:space-between; }
+.rdp-formation-share [role="status"] { flex-basis:100%; }
+@media(max-width:650px) {
+ .rdp-formation-fixed .rdp-pitch { padding:16px 8px 13px; }
+ .rdp-formation-fixed .rdp-pitch-row { padding:8px 1px 12px; min-height:137px; }
+ .rdp-formation-fixed .rdp-pitch-midfield .rdp-pitch-slots { width:100%; }
+ .rdp-formation-fixed .rdp-pitch-bottom { gap:5px; }
+ .rdp-formation-fixed .rdp-formation-low { border-radius:13px; padding:7px 3px; }
+ .rdp-formation-fixed .rdp-formation-low .rdp-formation-award { font-size:10px; padding:4px 5px; }
+ .rdp-formation-fixed .rdp-formation-low .rdp-formation-avatar { width:40px; height:40px; font-size:14px; }
+ .rdp-formation-fixed .rdp-formation-low .rdp-formation-player strong { font-size:11px; }
+ .rdp-formation-fixed .rdp-formation-low .rdp-formation-player small { font-size:9px; }
+ .rdp-formation-share { flex-direction:column-reverse; align-items:stretch; gap:7px; }
+}

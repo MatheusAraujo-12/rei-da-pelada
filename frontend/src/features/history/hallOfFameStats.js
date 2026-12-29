@@ -2,9 +2,9 @@ import {getEditableMatchPlayers} from './editMatchStatsModel';
 export const RANKING_METRICS = [
     { key: 'goals', label: 'Gols', award: 'Artilheiro', unit: 'gols' },
     { key: 'assists', label: 'Assistências', award: 'Garçom', unit: 'assistências' },
-    { key: 'tackles', label: 'Desarmes', award: 'Muralha', unit: 'desarmes' },
+    { key: 'tackles', label: 'Desarmes', award: 'Xerifão', unit: 'desarmes' },
     { key: 'saves', label: 'Defesas', award: 'Paredão', unit: 'defesas' },
-    { key: 'dribbles', label: 'Dribles', award: 'Driblador', unit: 'dribles' },
+    { key: 'dribbles', label: 'Dribles', unit: 'dribles' },
     { key: 'failures', label: 'Falhas', award: 'Bola Murcha', unit: 'falhas' },
     { key: 'ownGoals', label: 'Gols contra', unit: 'gols contra' },
     { key: 'yellowCards', label: 'Amarelos', unit: 'amarelos' },
