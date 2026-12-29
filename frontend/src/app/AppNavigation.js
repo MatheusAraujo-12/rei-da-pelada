@@ -49,11 +49,11 @@ export default function AppNavigation({ currentView, previousView, isAdminOfActi
 
     return <>
         <nav className="rdp-dock" aria-label="Navegação principal">
-            {primary.map(({key, icon: Icon, label, action}) => <button type="button" key={key} aria-current={currentView === key ? 'page' : undefined} onClick={action}>
-                <span className="rdp-dock-icon"><Icon size={22} strokeWidth={currentView === key ? 2.5 : 1.8}/></span><span>{label}</span>
+            {primary.map(({key, icon: Icon, label, action}) => <button type="button" key={key} aria-label={label} title={label} aria-current={currentView === key ? 'page' : undefined} onClick={action}>
+                <span className="rdp-dock-icon" aria-hidden="true"><Icon size={24} strokeWidth={currentView === key ? 2.5 : 1.8}/></span>
             </button>)}
-            <button ref={toggleRef} type="button" className="rdp-dock-menu" aria-expanded={open} aria-controls="rdp-navigation-drawer" aria-current={secondaryActive ? 'page' : undefined} onClick={() => setOpen(true)}>
-                <span className="rdp-dock-icon"><LucideMenu size={23} strokeWidth={2}/></span><span>Menu</span>
+            <button ref={toggleRef} type="button" className="rdp-dock-menu" aria-label={t('Menu')} title={t('Menu')} aria-expanded={open} aria-controls="rdp-navigation-drawer" aria-current={secondaryActive ? 'page' : undefined} onClick={() => setOpen(true)}>
+                <span className="rdp-dock-icon" aria-hidden="true"><LucideMenu size={25} strokeWidth={2}/></span>
             </button>
         </nav>
         {open && <div className="rdp-drawer-layer">

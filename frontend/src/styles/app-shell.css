@@ -120,20 +120,20 @@ body.theme-champions {
 .rdp-shell { background: radial-gradient(ellipse at 90% 0, rgba(56,114,68,.16), transparent 38%), var(--theme-bg); }
 .rdp-header { background: transparent; border-bottom-color: rgba(160,190,167,.13); }
 .rdp-header-inner { min-height: 76px; }
-.rdp-brand { font-size: 22px; font-style: italic; font-weight: 950; letter-spacing: -.075em; }
+.rdp-brand { font-size: 22px; font-weight: 950; letter-spacing: -.075em; }
 .rdp-brand img { filter: drop-shadow(0 3px 8px #0005); }
 .rdp-group-switch { border-radius: 999px; padding-inline: 14px; }
 .rdp-profile-button, .rdp-drawer-close { border-radius: 50%; }
 .rdp-content { padding-top: 30px; }
 .rdp-main-with-dock { padding-bottom: calc(105px + env(safe-area-inset-bottom)); }
 .rdp-page-heading { margin-bottom: 22px; }
-.rdp-page-heading h2 { font-size: clamp(32px,4.8vw,48px); font-weight: 950; font-style: italic; letter-spacing: -.07em; line-height: 1.02; }
+.rdp-page-heading h2 { font-size: clamp(32px,4.8vw,48px); font-weight: 950; letter-spacing: -.07em; line-height: 1.02; }
 .rdp-page-heading p { margin-top: 8px; }
 .rdp-primary, .rdp-secondary { border-radius: 999px; padding-inline: 17px; }
 .rdp-primary { box-shadow: 0 5px 18px #0002; }
 .rdp-primary:active:not(:disabled), .rdp-secondary:active:not(:disabled), .rdp-dock button:active { transform: scale(.97); }
 .rdp-dock { position: fixed; z-index: 45; inset: auto 0 calc(14px + env(safe-area-inset-bottom)); margin: 0 auto; width: max-content; max-width: calc(100% - 22px); display: flex; align-items: stretch; gap: 4px; padding: 6px; color: var(--rdp-ink); background: #14251ef5; border: 1px solid #49614f; border-radius: 999px; box-shadow: 0 16px 50px #0009, inset 0 1px 0 #ffffff0c; }
-.rdp-dock button { position:relative; display:flex; align-items:center; justify-content:center; gap:7px; min-height:48px; padding: 7px 17px; border-radius:999px; white-space:nowrap; color:#a9c1b1; font-size:13px; font-weight:750; transition: background .18s,color .18s,transform .18s; }
+.rdp-dock button { position:relative; display:flex; align-items:center; justify-content:center; gap:7px; min-height:52px; min-width:56px; padding: 8px 14px; border-radius:999px; white-space:nowrap; color:#a9c1b1; font-size:13px; font-weight:750; transition: background .18s,color .18s,transform .18s; }
 .rdp-dock-icon { display:grid; place-items:center; flex-shrink:0; }
 .rdp-dock button:hover { background:#ffffff0e; color:#fff; }
 .rdp-dock button[aria-current="page"] { color:#102217; background:var(--theme-accent); }
@@ -157,10 +157,10 @@ body.theme-champions {
 .rdp-event { border:0; padding:28px; border-radius:30px 30px 50px 30px; background:radial-gradient(ellipse at 100% -20%,#5e9d50 0%,transparent 63%),repeating-linear-gradient(112deg,#ffffff05 0 48px,transparent 48px 96px),linear-gradient(145deg,#24633c,#143b29 65%,#102c20); box-shadow:0 17px 35px #0003; }
 .rdp-event:before { top:-32%; bottom:auto; right:-36%; width:80%; aspect-ratio:1; border:2px solid #d7f5d226; border-radius:50%; }
 .rdp-event:after { top:0; right:9%; bottom:0; width:2px; border:0; background:#d7f5d220; transform:skewX(-18deg); }
-.rdp-event-title { max-width:95%; font-size:clamp(30px,4vw,46px); font-weight:950; line-height:1.05; letter-spacing:-.06em; font-style:italic; }
+.rdp-event-title { max-width:95%; font-size:clamp(30px,4vw,46px); font-weight:950; line-height:1.05; letter-spacing:-.06em; }
 .rdp-event-score { overflow:hidden; border-radius:18px; border:1px solid #dbf7da29; background:#071a116b; }
 .rdp-event-score-cell + .rdp-event-score-cell { border-left:1px solid #dbf7da20; }
-.rdp-event-score-cell p:first-child { color:#fff; font-size:32px; font-style:italic; line-height:1.1; letter-spacing:-.055em; }
+.rdp-event-score-cell p:first-child { color:#fff; font-size:32px; line-height:1.1; letter-spacing:-.055em; }
 .rdp-panel { border-radius:26px; border-color:#ffffff10; }
 .rdp-attendance-heading { padding:19px; }
 .rdp-player-grid { gap:16px; }
@@ -168,12 +168,12 @@ body.theme-champions {
 .rdp-athlete-portrait { isolation:isolate; background:radial-gradient(circle at 50% 42%,#9cb96d44 0%,transparent 58%); overflow:hidden; }
 .rdp-athlete-portrait:before { content:""; position:absolute; width:115%; height:40%; background:#9ccc5c11; transform:rotate(-28deg); z-index:-1; }
 .rdp-athlete-portrait:after { content:""; position:absolute; width:165px; height:165px; border:1px solid #b7d8a344; border-radius:50%; z-index:-1; }
-.rdp-athlete-name { background:#f6cb58; color:#162015; border-radius:999px; font-style:italic; transform:skewX(-4deg); }
+.rdp-athlete-name { background:#f6cb58; color:#162015; border-radius:999px; }
 .rdp-stat-entry { border:0; background:#ffffff06; border-radius:12px; }
 .rdp-player-card button { border-radius:999px; }
 .rdp-search,.rdp-roster-filters select { border-radius:999px; }
 .rdp-rank-heading { border-radius:28px 28px 42px 28px; border:0; background:repeating-linear-gradient(125deg,#ffffff06 0 38px,transparent 38px 76px),linear-gradient(120deg,#32683e,#142a1c); }
-.rdp-rank-heading h2 { font-style:italic; font-weight:950; letter-spacing:-.04em; }
+.rdp-rank-heading h2 { font-weight:950; letter-spacing:-.04em; }
 .rdp-award-card { border-radius:20px 20px 30px 20px; border-color:#ffffff12; }
 .rdp-leader { border-radius:20px; border-color:#ffffff12; }
 @media(max-width:767px) {
@@ -181,8 +181,8 @@ body.theme-champions {
   .rdp-brand { font-size:18px; }
   .rdp-group-switch { padding-inline:9px; }
   .rdp-content { padding-top:21px; }
-  .rdp-dock { width:calc(100% - 16px); max-width:460px; bottom:calc(7px + env(safe-area-inset-bottom)); gap:2px; padding:5px; border-radius:25px; }
-  .rdp-dock button { flex:1; min-width:0; min-height:53px; flex-direction:column; gap:3px; padding:5px 3px; border-radius:19px; font-size:10px; }
+  .rdp-dock { width:calc(100% - 16px); max-width:340px; bottom:calc(7px + env(safe-area-inset-bottom)); gap:2px; padding:5px; border-radius:25px; }
+  .rdp-dock button { flex:1; min-width:44px; min-height:49px; padding:6px; border-radius:19px; }
   .rdp-dock .rdp-dock-menu { margin-left:1px; }
   .rdp-agenda-grid { grid-template-columns:1fr; gap:15px; }
   .rdp-event { padding:21px; border-radius:26px 26px 38px 26px; }
@@ -193,6 +193,6 @@ body.theme-champions {
 }
 @media(max-width:360px) {
   .rdp-brand {font-size:15px}
-  .rdp-dock button {font-size:9px}
+
   .rdp-event {padding:16px}
 }
