@@ -18,7 +18,7 @@ export const useLiveMatchPersistence = ({
     const writing = useRef(null);
     const enabled = useRef(true);
 
-    const options = { groupId, matchId, numberOfTeams, activeTeamIds, fallbackTeams: allTeams, initialDurationSec: timeLeft };
+    const options = { groupId, matchId, numberOfTeams, activeTeamIds, fallbackTeams: allTeams, initialDurationSec: timeLeft, preserveClockAnchor: true };
     const optionsRef = useRef(options);
     useLayoutEffect(() => { optionsRef.current = options; });
 
@@ -42,7 +42,7 @@ export const useLiveMatchPersistence = ({
         const raw = loadLiveMatchState(groupId);
         const state = validateLiveMatchState(raw, optionsRef.current);
         if (state?.isValid) {
-            latest.current = {...state, localPending: raw.localPending !== false, snapshotUpdatedAt: raw.snapshotUpdatedAt || 0};
+            latest.current = {...state, localPending: raw.localPending !== false, initialCandidate: raw.initialCandidate===true, snapshotUpdatedAt: raw.snapshotUpdatedAt || 0};
             apply(state);
         }
     }, [groupId, apply]);
@@ -61,7 +61,7 @@ export const useLiveMatchPersistence = ({
             restoring.current = null;
         }
         if (latest.current && signature(latest.current) === nextSignature) return;
-        latest.current = {...snapshot, localPending: true, snapshotUpdatedAt: Date.now()};
+        latest.current = {...snapshot, localPending: true, initialCandidate: !latest.current, snapshotUpdatedAt: Math.max(Date.now(), (latest.current?.snapshotUpdatedAt || 0)+1)};
         saveLiveMatchState(groupId, latest.current);
     }, [groupId, matchId, allTeams, numberOfTeams, activeTeamIds, timeLeft, timeLeftUpdatedAt, isPaused,
         score, playerStats, history, eventTimeline, startedAtRef, suspendedRef]);
@@ -74,9 +74,10 @@ export const useLiveMatchPersistence = ({
                 while (enabled.current && (strict || !suspendedRef?.current) && latest.current?.localPending) {
                     const snapshot = latest.current;
                     await matchApi.syncLiveMatch({groupId, matchId, liveMatchState: snapshot});
-                    if (latest.current === snapshot) {
-                        latest.current = {...snapshot, localPending: false};
-                        saveLiveMatchState(groupId, latest.current);
+                    if (latest.current === snapshot && enabled.current) {
+                        latest.current = {...snapshot, localPending: false, initialCandidate:false};
+                        const stored = loadLiveMatchState(groupId);
+                        if (stored?.matchId===matchId && stored.snapshotUpdatedAt===snapshot.snapshotUpdatedAt && signature(stored)===signature(snapshot)) saveLiveMatchState(groupId, latest.current);
                     }
                 }
             })().finally(() => { writing.current = null; });
@@ -93,9 +94,11 @@ export const useLiveMatchPersistence = ({
     useEffect(() => {
         enabled.current = true;
         if (!groupId || !matchId) return;
+        let active=true;
         const unsubscribe = matchApi.subscribeToLiveMatch({
             groupId, matchId,
             onChange: remote => {
+                if(!active)return;
                 ready.current = true;
                 if (suspendedRef?.current) return;
                 if (!remote) { void flush(); return; }
@@ -106,16 +109,16 @@ export const useLiveMatchPersistence = ({
                 // An acknowledgement or initial cached document must not undo
                 // an unsent local action. Commands flush first and return the
                 // committed server state.
-                if (current?.localPending) { void flush(); return; }
+                if (current?.localPending && !current.initialCandidate) { void flush(); return; }
                 const stamp = Number(remote.snapshotUpdatedAt || 0);
-                if (current?.snapshotUpdatedAt && stamp && stamp < current.snapshotUpdatedAt) return;
+                if (!current?.initialCandidate && current?.snapshotUpdatedAt && stamp < current.snapshotUpdatedAt) return;
                 latest.current = {...state, localPending: false, snapshotUpdatedAt: stamp};
                 saveLiveMatchState(groupId, latest.current);
                 apply(state);
             },
-            onError: error => { ready.current = true; console.error('Falha ao acompanhar partida:', error); },
+            onError: error => { if(!active)return; ready.current = true; console.error('Falha ao acompanhar partida:', error); void flush(); },
         });
-        return () => { enabled.current = false; unsubscribe(); };
+        return () => { active=false; enabled.current = false; unsubscribe(); };
     }, [groupId, matchId, apply, flush, suspendedRef]);
 
     useEffect(() => {
@@ -125,7 +128,11 @@ export const useLiveMatchPersistence = ({
     useEffect(() => {
         const onOnline = () => void flush();
         window.addEventListener('online', onOnline);
-        return () => window.removeEventListener('online', onOnline);
+        window.addEventListener('focus', onOnline);
+        window.addEventListener('pageshow', onOnline);
+        const onVisible=()=>{if(document.visibilityState!=='hidden')void flush();};
+        document.addEventListener('visibilitychange',onVisible);
+        return ()=>{window.removeEventListener('online',onOnline);window.removeEventListener('focus',onOnline);window.removeEventListener('pageshow',onOnline);document.removeEventListener('visibilitychange',onVisible);};
     }, [flush]);
 
     return flush;

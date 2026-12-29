@@ -9,6 +9,7 @@ export const useMatchFlowPersistence = ({
     activeTeamIds,
     matchHistory,
     sessionPlayerStats,
+    sessionNotes,
     winnerStreak,
     selectedPlayerIds,
     benchPreferenceIds,
@@ -25,6 +26,7 @@ export const useMatchFlowPersistence = ({
     setActiveTeamIds,
     setMatchHistory,
     setSessionPlayerStats,
+    setSessionNotes,
     setWinnerStreak,
     setSelectedPlayerIds,
     setBenchPreferenceIds,
@@ -61,9 +63,10 @@ export const useMatchFlowPersistence = ({
                 setStep(savedState.session.step);
                 setAllTeams(savedState.session.allTeams);
                 setActiveTeamIds(savedState.session.activeTeamIds || [0, 1]);
-                setMatchHistory(savedState.session.matchHistory);
-                setSessionPlayerStats(savedState.session.sessionPlayerStats);
-                setWinnerStreak(savedState.session.winnerStreak);
+                setMatchHistory(savedState.session.matchHistory || []);
+                setSessionPlayerStats(savedState.session.sessionPlayerStats || {});
+                setSessionNotes(savedState.session.sessionNotes || "");
+                setWinnerStreak(savedState.session.winnerStreak || {teamId:null,count:0});
                 setSelectedPlayerIds(new Set(savedState.session.selectedPlayerIds || []));
                 setBenchPreferenceIds(new Set(savedState.session.benchPreferenceIds || []));
                 setLiveMatchId(savedState.session.liveMatchId || null);
@@ -83,6 +86,7 @@ export const useMatchFlowPersistence = ({
         setPlayersPerTeam,
         setSelectedPlayerIds,
         setSessionPlayerStats,
+        setSessionNotes,
         setSetupMode,
         setStep,
         setStreakLimit,
@@ -94,13 +98,14 @@ export const useMatchFlowPersistence = ({
     useLayoutEffect(() => {
         if (skipInitialSave.current) { skipInitialSave.current = false; return; }
         if (!groupId) return;
-        if (step !== 'config' && step !== 'manual_setup') {
+        if (step !== 'config') {
             saveMatchFlowSession(groupId, {
                 step,
                 allTeams,
                 activeTeamIds,
                 matchHistory,
                 sessionPlayerStats,
+                sessionNotes,
                 winnerStreak,
                 selectedPlayerIds: Array.from(selectedPlayerIds),
                 benchPreferenceIds: Array.from(benchPreferenceIds),
@@ -134,6 +139,7 @@ export const useMatchFlowPersistence = ({
         playersPerTeam,
         selectedPlayerIds,
         sessionPlayerStats,
+        sessionNotes,
         setupMode,
         step,
         streakLimit,

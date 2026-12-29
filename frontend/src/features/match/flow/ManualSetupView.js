@@ -9,6 +9,7 @@ const ManualSetupView = ({
     teams = [],
     onChangeTeams = () => {},
     onConfirm = () => {},
+    onBack,
     t = (s) => s,
 }) => {
     const {t:tr,language:uiLocale}=useUiTranslation();
@@ -25,7 +26,8 @@ const ManualSetupView = ({
                 onChange={onChangeTeams}
                 t={t}
             />
-            <div className="text-center mt-6">
+            <div className="text-center mt-6 flex flex-wrap justify-center gap-3">
+                {onBack&&<button type="button" className="rdp-secondary" onClick={onBack}>{t("Voltar")}</button>}
                 <button
                     onClick={onConfirm}
                     className="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-8 rounded-lg text-lg"

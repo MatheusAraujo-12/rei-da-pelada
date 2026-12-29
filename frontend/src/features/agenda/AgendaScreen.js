@@ -63,7 +63,7 @@ export default function AgendaScreen({groupId,userId,groupName,players=[],isAdmi
         const ids=getDraftPlayerIds(attendance);
         if(ids.length<2){setError('São necessários pelo menos dois jogadores para a escalação.');return;}
         const old=loadMatchFlowState(groupId).config||{};
-        saveMatchFlowConfig(groupId,{...old,selectedPlayerIds:ids,benchPreferenceIds:[],scheduledEventId:event.id});
+        saveMatchFlowConfig(groupId,{...old,selectedPlayerIds:ids,benchPreferenceIds:[],scheduledEventId:event.id,scheduledDraftRevision:Date.now()});
         onStartMatch();
     };
     const share=()=>act(async()=>{

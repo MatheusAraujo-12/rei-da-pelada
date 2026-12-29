@@ -30,3 +30,12 @@ test('encerramento depois de reabrir preserva substituido e exclui reserva e ID 
   expect(Object.keys(final.playerStats).sort()).toEqual(['b','in','out']);
   expect(final.playerStats.out.goals).toBe(1);
 });
+test('restauração conserva o anchor absoluto mesmo após expirar (sem regravar o relógio)',()=>{
+ vi.useFakeTimers();
+ try {
+ vi.setSystemTime(75000);
+ const result=validateLiveMatchState(base(),{preserveClockAnchor:true});
+ expect(result.timeLeft).toBe(60);expect(result.timeLeftUpdatedAt).toBe(10000);expect(result.isPaused).toBe(false);
+ expect(getLiveMatchPersistenceSignature(result)).toBe(getLiveMatchPersistenceSignature(validateLiveMatchState(base(),{preserveClockAnchor:true})));
+ }finally{vi.useRealTimers();}
+});

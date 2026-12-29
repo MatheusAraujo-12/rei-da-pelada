@@ -1,10 +1,10 @@
 import {useTranslation as useUiTranslation} from '../../utils/useTranslation';
 import {showAppAlert} from '../../components/AppNoticeHost';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { LucideX } from 'lucide-react';
 import * as matchApi from '../../services/api/matchApi';
 import useMatchFlowPersistence from './hooks/useMatchFlowPersistence';
-import { clearLiveMatchState, clearMatchFlowStorage, loadMatchFlowState } from './services/matchLocalStorage';
+import { clearLiveMatchState, clearMatchFlowSession, clearMatchFlowStorage, loadMatchFlowState } from './services/matchLocalStorage';
 import rebuildTeamsIfNeeded from './utils/rebuildTeamsIfNeeded';
 import { getActiveTeamOptions, getBenchQueue, getFixedTeamOptions, getOutsideTeamEntries, getPlayingTeams, getWaitingTeams, reorderWaitingTeams } from './utils/matchStateSelectors';
 import { movePlayerIntoActiveTeam, movePlayerToBench, movePlayerToTeam } from './services/preMatchLineup';
@@ -18,10 +18,12 @@ import PrePostGameView from './components/PrePostGameView';
 import BenchConfigModal from './components/BenchConfigModal';
 
 // Deep clone helper (usa structuredClone quando disponível)
-const MatchFlow = ({ players, groupId, currentUserId, onMatchEnd, onSessionEnd, t }) => {
+const MatchFlow = ({ players, groupId, currentUserId, onMatchEnd, onSessionEnd, t, visible=true }) => {
     const {t:tr,language:uiLocale}=useUiTranslation();
 
-    const scheduledEventId = useRef(loadMatchFlowState(groupId).config?.scheduledEventId || null);
+    const savedConfig=useRef(loadMatchFlowState(groupId).config);
+    const scheduledEventId = useRef(savedConfig.current?.scheduledEventId || null);
+    const agendaDraftRevision=useRef(savedConfig.current?.scheduledDraftRevision || 0);
     const [step, setStep] = useState('config');
     const [selectedPlayerIds, setSelectedPlayerIds] = useState(new Set());
     const [benchPreferenceIds, setBenchPreferenceIds] = useState(new Set());
@@ -52,6 +54,7 @@ const MatchFlow = ({ players, groupId, currentUserId, onMatchEnd, onSessionEnd, 
         activeTeamIds,
         matchHistory,
         sessionPlayerStats,
+        sessionNotes,
         winnerStreak,
         selectedPlayerIds,
         benchPreferenceIds,
@@ -68,6 +71,7 @@ const MatchFlow = ({ players, groupId, currentUserId, onMatchEnd, onSessionEnd, 
         setActiveTeamIds,
         setMatchHistory,
         setSessionPlayerStats,
+        setSessionNotes,
         setWinnerStreak,
         setSelectedPlayerIds,
         setBenchPreferenceIds,
@@ -80,6 +84,18 @@ const MatchFlow = ({ players, groupId, currentUserId, onMatchEnd, onSessionEnd, 
         setPlayersPerTeam,
         setLiveMatchId,
     });
+
+    // The agenda may prepare a new draft while this workspace is retained.
+    useLayoutEffect(()=>{
+        if(!visible||!["config","manual_setup"].includes(step))return;
+        const config=loadMatchFlowState(groupId).config;
+        if(!config?.scheduledDraftRevision||config.scheduledDraftRevision===agendaDraftRevision.current)return;
+        agendaDraftRevision.current=config.scheduledDraftRevision;
+        scheduledEventId.current=config.scheduledEventId||null;
+        setSelectedPlayerIds(new Set(config.selectedPlayerIds||[]));
+        setBenchPreferenceIds(new Set(config.benchPreferenceIds||[]));
+        setAllTeams([]);setAvailablePlayersForSetup([]);setStep("config");
+    },[visible,step,groupId]);
 
     useEffect(() => {
         if (!Array.isArray(allTeams) || allTeams.length === 0) return;
@@ -152,6 +168,11 @@ const MatchFlow = ({ players, groupId, currentUserId, onMatchEnd, onSessionEnd, 
         finishSessionSetup(preparedMatch.teams, availablePlayers);
     };
 
+    const handleCancelManualSetup=()=>{
+        clearMatchFlowSession(groupId);
+        setAllTeams([]);setAvailablePlayersForSetup([]);setStep("config");
+    };
+
     const handleConfirmManualTeams = () => {
         if (allTeams.slice(0, numberOfTeams).some(team => team.length === 0)) {
             showAppAlert("Todos os times precisam ter pelo menos um jogador.");
@@ -184,10 +205,13 @@ const MatchFlow = ({ players, groupId, currentUserId, onMatchEnd, onSessionEnd, 
     };
     const handleBackToConfig = () => {
         clearMatchFlowStorage(groupId);
+        clearLiveMatchState(groupId);
+        scheduledEventId.current=null;
         setIsEditModeActive(false);
         setAllTeams([]);
         setMatchHistory([]);
         setSessionPlayerStats({});
+        setSessionNotes("");
         setWinnerStreak({ teamId: null, count: 0 });
         if (liveMatchId) {
             matchApi.removeLiveMatch({ groupId, matchId: liveMatchId }).catch(() => {});
@@ -228,6 +252,7 @@ const MatchFlow = ({ players, groupId, currentUserId, onMatchEnd, onSessionEnd, 
             };
         });
         setSessionPlayerStats(initialStats);
+        setSessionNotes("");
         const formation = preparedMatch.allTeams.map(team => [...team]);
         const benchIndex = Math.max(2, Number(numberOfTeams) || 2);
         for (let i = 0; i < formation.length; i++) {
@@ -443,6 +468,7 @@ const MatchFlow = ({ players, groupId, currentUserId, onMatchEnd, onSessionEnd, 
             matches: matchHistory,
             matchIds: matchHistory.map(m => m.id).filter(Boolean),
             stats: sessionPlayerStats,
+            notes: sessionNotes,
             endedAt: new Date().toISOString(),
         };
         try {
@@ -455,6 +481,12 @@ const MatchFlow = ({ players, groupId, currentUserId, onMatchEnd, onSessionEnd, 
             return;
         }
         endingMatchRef.current = false;
+        setSessionNotes("");
+        setAllTeams([]);
+        setMatchHistory([]);
+        setSessionPlayerStats({});
+        setWinnerStreak({teamId:null,count:0});
+        scheduledEventId.current=null;
         clearMatchFlowStorage(groupId);
         clearLiveMatchState(groupId);
         if (liveMatchId) {
@@ -561,7 +593,7 @@ const MatchFlow = ({ players, groupId, currentUserId, onMatchEnd, onSessionEnd, 
     };
     
     if (step === 'in_game') {
-        return <ActiveMatch 
+        return <ActiveMatch key={liveMatchId || "live-default"} visible={visible} 
             teams={allTeams}
             numberOfTeams={numberOfTeams}
             activeTeamIds={activeTeamIds}
@@ -573,6 +605,7 @@ const MatchFlow = ({ players, groupId, currentUserId, onMatchEnd, onSessionEnd, 
             currentUserId={currentUserId}
             availablePlayers={players}
             initialDurationSec={Math.max(1, Number(matchDurationMin) || 10) * 60}
+            notes={sessionNotes} onNotesChange={setSessionNotes}
             t={t}
         />
     }
@@ -586,6 +619,7 @@ const MatchFlow = ({ players, groupId, currentUserId, onMatchEnd, onSessionEnd, 
                 teams={allTeams}
                 onChangeTeams={setAllTeams}
                 onConfirm={handleConfirmManualTeams}
+                onBack={handleCancelManualSetup}
                 t={t}
             />
         );

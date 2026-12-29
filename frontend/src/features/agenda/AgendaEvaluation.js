@@ -33,8 +33,10 @@ export default function AgendaEvaluation({groupId,userId,onEvaluate}){
         if(!groupId||!userId)return;
         setSessions([]);
         const stop=sessionApi.subscribeToRecentSessions({groupId,since:new Date(Date.now()-DAY),onChange:items=>{setSessions(items);setNow(Date.now());},onError:error=>{setSessions([]);console.error('Não foi possível carregar avaliações:',error);}});
-        const timer=setInterval(()=>setNow(Date.now()),30000);
-        return ()=>{stop();clearInterval(timer);};
+        const refresh=()=>setNow(Date.now());
+        const timer=setInterval(refresh,30000);
+        window.addEventListener("focus",refresh);window.addEventListener("pageshow",refresh);document.addEventListener("visibilitychange",refresh);
+        return ()=>{stop();clearInterval(timer);window.removeEventListener("focus",refresh);window.removeEventListener("pageshow",refresh);document.removeEventListener("visibilitychange",refresh);};
     },[groupId,userId]);
     return <>{sessions.filter(session=>{
         const end=sessionEnd(session);

@@ -17,6 +17,8 @@ const MatchFlow = lazy(() => import('../features/matches/MatchFlow'));
 const ClubScreen = lazy(() => import('../features/club/ClubScreen'));
 const PlayersView = lazy(() => import('../features/players/PlayersView'));
 import AppNavigation from './AppNavigation';
+import RetainedMatchView from './RetainedMatchView';
+import {hasResumableSession} from '../features/matches/services/matchLocalStorage';
 import * as sessionApi from '../services/api/sessionApi';
 import { APP_VIEWS } from './views';
 
@@ -80,18 +82,7 @@ const AppContent = ({ state, actions, t }) => {
             }}/>;
             break;
         case APP_VIEWS.MATCH:
-            mainComponent = state.isAdminOfActiveGroup
-                ? (
-                    <MatchFlow key={state.activeGroupId}
-                        players={state.players}
-                        groupId={state.activeGroupId}
-                        currentUserId={state.user?.uid}
-                        onMatchEnd={actions.handleMatchEnd}
-                        onSessionEnd={actions.handleSessionEnd}
-                        t={t}
-                    />
-                )
-                : <div>{t('Apenas administradores podem iniciar uma partida.')}</div>;
+            mainComponent = state.isAdminOfActiveGroup ? null : <div>{t('Apenas administradores podem iniciar uma partida.')}</div>;
             break;
         case APP_VIEWS.SESSIONS:
             mainComponent = state.viewingSession
@@ -133,7 +124,7 @@ const AppContent = ({ state, actions, t }) => {
             break;
         case APP_VIEWS.DASHBOARD:
         default:
-            return (
+            mainComponent = (
                 <Suspense fallback={<div className="rdp-loading" role="status">{tr("Carregando início.")}</div>}><UserDashboard key={state.user.uid}
                     playerProfile={state.playerProfile}
                     uid={state.user.uid}
@@ -148,6 +139,7 @@ const AppContent = ({ state, actions, t }) => {
                     t={t}
                 /></Suspense>
             );
+            break;
     }
 
     return (
@@ -164,9 +156,10 @@ const AppContent = ({ state, actions, t }) => {
                 />
             )}
 
-            <main className={showNavBar ? 'rdp-main-with-dock' : undefined}>
+            <div role={view===APP_VIEWS.DASHBOARD?undefined:"main"} className={showNavBar ? 'rdp-main-with-dock' : undefined}>
                 <Suspense fallback={<div className="rdp-loading" role="status">{tr("Carregando tela…")}</div>}>{mainComponent}</Suspense>
-            </main>
+                {state.isAdminOfActiveGroup && state.activeGroupId && <RetainedMatchView key={state.user.uid+":"+state.activeGroupId} visible={view===APP_VIEWS.MATCH} resumable={hasResumableSession(state.activeGroupId)}><Suspense fallback={view===APP_VIEWS.MATCH?<div className="rdp-loading" role="status">{tr("Carregando tela…")}</div>:null}><MatchFlow players={state.players} groupId={state.activeGroupId} currentUserId={state.user.uid} onMatchEnd={actions.handleMatchEnd} onSessionEnd={actions.handleSessionEnd} visible={view===APP_VIEWS.MATCH} t={t}/></Suspense></RetainedMatchView>}
+            </div>
         </>
     );
 };

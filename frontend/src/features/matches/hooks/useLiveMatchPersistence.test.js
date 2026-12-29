@@ -13,7 +13,7 @@ function useHarness(){
   const [teams,setAllTeams]=useState(roster), [ids,setActiveTeamIds]=useState([0,1]),[clock,restoreClock]=useState({timeLeft:60,timeLeftUpdatedAt:10000,isPaused:true}),[score,setScore]=useState({teamA:0,teamB:0}),[stats,setPlayerStats]=useState({}),[history,setHistory]=useState([]),[eventTimeline,setEventTimeline]=useState([]);
   const startedAtRef=useRef(10000); const suspendedRef=useRef(false);
   const persist=useLiveMatchPersistence({groupId:'g',matchId:'m',allTeams:teams,numberOfTeams:2,activeTeamIds:ids,timeLeft:clock.timeLeft,timeLeftUpdatedAt:clock.timeLeftUpdatedAt,isPaused:clock.isPaused,score,playerStats:stats,history,eventTimeline,startedAtRef,setAllTeams,setActiveTeamIds,restoreClock,setScore,setPlayerStats,setHistory,setEventTimeline,suspendedRef});
-  return {score,setScore,persist,suspendedRef};
+  return {score,setScore,clock,restoreClock,persist,suspendedRef};
 }
 beforeEach(()=>{localStorage.clear();remote.writes=[];});
 test('ultimo gol fica salvo imediatamente antes de desmontar a tela',()=>{
@@ -37,4 +37,18 @@ test('encerramento sincroniza o gol mesmo antes do primeiro retorno remoto e com
   await act(async()=>{await result.current.persist({strict:true});});
   expect(remote.writes.at(-1)?.score).toEqual({teamA:3,teamB:0});
   expect(loadLiveMatchState('g')?.localPending).toBe(false);
+});
+test('reabrir durante o jogo conserva tempo, placar e referência temporal original',()=>{
+ const {result,unmount}=renderHook(useHarness);
+ act(()=>{result.current.restoreClock({timeLeft:60,timeLeftUpdatedAt:20000,isPaused:false});result.current.setScore({teamA:1,teamB:0});});
+ unmount();
+ const reopened=renderHook(useHarness);
+ expect(reopened.result.current.clock).toEqual(expect.objectContaining({timeLeft:60,timeLeftUpdatedAt:20000,isPaused:false}));
+ expect(reopened.result.current.score.teamA).toBe(1);
+});
+test('sem rascunho local o primeiro estado remoto recupera cronômetro existente em vez de sobrescrevê-lo',()=>{
+ const {result}=renderHook(useHarness);
+ act(()=>remote.onChange(state({timeLeft:31,timeLeftUpdatedAt:12345,isPaused:false,score:{teamA:4,teamB:0},snapshotUpdatedAt:1000})));
+ expect(result.current.clock).toEqual(expect.objectContaining({timeLeft:31,timeLeftUpdatedAt:12345,isPaused:false}));
+ expect(result.current.score.teamA).toBe(4);
 });

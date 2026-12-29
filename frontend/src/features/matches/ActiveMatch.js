@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 
 import useLiveMatchPersistence from './hooks/useLiveMatchPersistence';
-import { useMatchClock } from './hooks/useMatchClock';
+import { getRemainingSeconds, useMatchClock } from './hooks/useMatchClock';
 import { addLatePlayer, substituteFromBench as runSubstitution, swapPlayersBetweenTeams as runTeamSwap } from './services/matchCommands';
 import { clearLiveMatchState } from './services/matchLocalStorage';
 import countParticipants from './utils/countParticipants';
@@ -29,9 +29,12 @@ const ActiveMatch = ({
     currentUserId,
     availablePlayers = [],
     initialDurationSec = 10 * 60,
+    visible = true,
+    notes = "",
+    onNotesChange = () => {},
     t,
 }) => {
-    const { clock, timeLeft, isPaused, refresh: resumeTimer, restoreClock, toggle: handleTogglePause, addMinute: handleAddMinute, setDuration: handleSetTimer } = useMatchClock(initialDurationSec);
+    const { clock, timeLeft, isPaused, refresh: resumeTimer, restoreClock, toggle: handleTogglePause, addMinute: handleAddMinute, setDuration: handleSetTimer } = useMatchClock(initialDurationSec, visible);
     const [score, setScore] = useState({ teamA: 0, teamB: 0 });
     const [playerStats, setPlayerStats] = useState({});
     const [history, setHistory] = useState([]);
@@ -157,7 +160,7 @@ const ActiveMatch = ({
     };
 
     const getCurrentMinuteStamp = () => {
-        const elapsed = Math.max(initialDurationSec - timeLeft, 0);
+        const elapsed = Math.max(initialDurationSec - getRemainingSeconds(clock), 0);
         return Math.floor(elapsed / 60);
     };
 
@@ -553,6 +556,7 @@ const ActiveMatch = ({
                 teams={teamsInPlay}
                 score={score}
                 timeLeft={timeLeft}
+                notes={notes} onNotesChange={onNotesChange}
                 isPaused={isPaused}
                 history={history}
                 playerStats={playerStats}
@@ -583,6 +587,7 @@ const ActiveMatch = ({
                         score: { ...score },
                         playerStats: finalStats,
                         events: finalEvents,
+                        notes,
                         resultsPerPlayer,
                         startedAt: startedAtIso,
                         endedAt: finishedAt,

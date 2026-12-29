@@ -40,7 +40,7 @@ export const validateLiveMatchState = (state, options = {}) => {
     // (aba oculta ou app Android minimizado). Ao restaurar o estado, recalculamos
     // o tempo restante com base no relógio real em vez de retomar do valor salvo,
     // que pode estar desatualizado em vários minutos.
-    if (!isPaused && Number.isFinite(restoredTimeLeft)) {
+    if (!options.preserveClockAnchor && !isPaused && Number.isFinite(restoredTimeLeft)) {
         const elapsedSec = Math.max(0, Math.floor((Date.now() - timeLeftUpdatedAt) / 1000));
         restoredTimeLeft = Math.max(0, restoredTimeLeft - elapsedSec);
         timeLeftUpdatedAt += elapsedSec * 1000;
@@ -57,7 +57,7 @@ export const validateLiveMatchState = (state, options = {}) => {
         allTeams: rebuiltState.allTeams,
         timeLeft: restoredTimeLeft,
         timeLeftUpdatedAt,
-        isPaused: isPaused || restoredTimeLeft <= 0,
+        isPaused: isPaused || (!options.preserveClockAnchor && restoredTimeLeft <= 0),
         score: {
             teamA: Number(sourceState.score?.teamA || 0),
             teamB: Number(sourceState.score?.teamB || 0),

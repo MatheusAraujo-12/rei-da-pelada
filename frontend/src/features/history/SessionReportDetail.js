@@ -72,7 +72,8 @@ const SessionReportDetail = ({ session, onBack, isAdmin = false, onEditMatch, pl
   useEffect(() => {
     const tick = () => setNowTimestamp(Date.now());
     const intervalId = setInterval(tick, 60000);
-    return () => clearInterval(intervalId);
+    window.addEventListener("focus",tick);window.addEventListener("pageshow",tick);document.addEventListener("visibilitychange",tick);
+    return () => {clearInterval(intervalId);window.removeEventListener("focus",tick);window.removeEventListener("pageshow",tick);document.removeEventListener("visibilitychange",tick);};
   }, []);
 
   const currentUserUid = authApi.getAuthenticatedUserUid();

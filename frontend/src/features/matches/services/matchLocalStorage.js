@@ -8,6 +8,9 @@ const safeParse = (value) => {
     }
 };
 
+const getStored=key=>{try{return safeParse(localStorage.getItem(key));}catch(error){console.error('Armazenamento local indisponível:',error);return null;}};
+const setStored=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));return true;}catch(error){console.error('Não foi possível salvar o rascunho local:',error);return false;}};
+const removeStored=key=>{try{localStorage.removeItem(key);}catch(error){console.error('Falha ao limpar rascunho:',error);}};
 export const getMatchConfigKey = (groupId) => `reiDaPeladaConfig-${groupId}`;
 
 export const getMatchSessionKey = (groupId) => `sessionState-${groupId}`;
@@ -15,36 +18,37 @@ export const getMatchSessionKey = (groupId) => `sessionState-${groupId}`;
 export const getLiveMatchStateKey = (groupId) => `liveMatchState-${groupId || 'default'}`;
 
 export const loadMatchFlowState = (groupId) => ({
-    config: safeParse(localStorage.getItem(getMatchConfigKey(groupId))),
-    session: safeParse(localStorage.getItem(getMatchSessionKey(groupId))),
+    config: getStored(getMatchConfigKey(groupId)),
+    session: getStored(getMatchSessionKey(groupId)),
 });
 
 export const saveMatchFlowConfig = (groupId, config) => {
-    localStorage.setItem(getMatchConfigKey(groupId), JSON.stringify(config));
+    return setStored(getMatchConfigKey(groupId), config);
 };
 
 export const saveMatchFlowSession = (groupId, session) => {
-    localStorage.setItem(getMatchSessionKey(groupId), JSON.stringify(session));
+    return setStored(getMatchSessionKey(groupId), session);
 };
 
+export const clearMatchFlowSession = groupId => removeStored(getMatchSessionKey(groupId));
 export const clearMatchFlowStorage = (groupId) => {
-    localStorage.removeItem(getMatchSessionKey(groupId));
-    localStorage.removeItem(getMatchConfigKey(groupId));
+    removeStored(getMatchSessionKey(groupId));
+    removeStored(getMatchConfigKey(groupId));
 };
 
-export const loadLiveMatchState = (groupId) => safeParse(localStorage.getItem(getLiveMatchStateKey(groupId)));
+export const loadLiveMatchState = (groupId) => getStored(getLiveMatchStateKey(groupId));
 
 export const saveLiveMatchState = (groupId, state) => {
-    localStorage.setItem(getLiveMatchStateKey(groupId), JSON.stringify(state));
+    return setStored(getLiveMatchStateKey(groupId), state);
 };
 
 export const clearLiveMatchState = (groupId) => {
-    localStorage.removeItem(getLiveMatchStateKey(groupId));
+    removeStored(getLiveMatchStateKey(groupId));
 };
 
 export const hasResumableSession = groupId => {
     const session = loadMatchFlowState(groupId).session;
-    return Boolean(session && ['pre_game','in_game','post_game'].includes(session.step)
+    return Boolean(session && ['manual_setup','pre_game','in_game','post_game'].includes(session.step)
         && Array.isArray(session.allTeams) && session.allTeams.length >= 2);
 };
 export const findResumableGroup = (groups, userId) => (groups || []).find(group =>
