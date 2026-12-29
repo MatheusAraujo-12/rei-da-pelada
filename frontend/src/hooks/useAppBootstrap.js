@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
-import { hasResumableSession } from '../features/matches/services/matchLocalStorage';
 import { APP_VIEWS } from '../app/views';
 import { useAuthState } from './useAuthState';
 import { useGroupData } from './useGroupData';
@@ -16,12 +15,12 @@ export const useAppBootstrap = () => {
     const isLoading=!authReady || Boolean(user && !userDataReady && !bootstrapError);
     const group=userGroups.find(item=>item.id===activeGroupId);
     const initialAdmin=Boolean(group && user && (group.createdBy===user.uid || (group.members?.includes(user.uid) && group.admins?.includes(user.uid))));
-    const initialView=activeGroupId ? (initialAdmin && hasResumableSession(activeGroupId) ? APP_VIEWS.MATCH : APP_VIEWS.AGENDA) : APP_VIEWS.DASHBOARD;
+    const initialView=APP_VIEWS.DASHBOARD;
     const currentView=selectedView || initialView;
     // Commit the initial route without a visible intermediate view. Explicit
     // navigation wins from then on; auth refresh of the same uid can't reset it.
     useLayoutEffect(()=>{
-        if (user && userDataReady && playerProfile && activeGroupId && !selectedView) setCurrentView(initialView);
+        if (user && userDataReady && playerProfile && !selectedView) setCurrentView(initialView);
     },[user,userDataReady,playerProfile,activeGroupId,selectedView,initialView]);
     const groupData=useGroupData({user,activeGroupId});
     const {players,setPlayers,setIsAdminOfActiveGroup}=groupData;

@@ -22,12 +22,12 @@ test('aguarda a primeira resolução de autenticação sem exibir o login',()=>{
   expect(result.current.state.isLoading).toBe(false);
   expect(result.current.state.user).toBeNull();
 });
-test('usuário autenticado entra diretamente na agenda depois de carregar perfil e grupos',()=>{
+test('usuário autenticado entra diretamente no início depois de carregar perfil e grupos',()=>{
   const {result}=renderHook(useAppBootstrap);
   signIn(); expect(result.current.state.isLoading).toBe(true);
   loadGroups(); expect(result.current.state.isLoading).toBe(true);
   loadProfile(); expect(result.current.state.isLoading).toBe(false);
-  expect(result.current.state.currentView).toBe(APP_VIEWS.AGENDA);
+  expect(result.current.state.currentView).toBe(APP_VIEWS.DASHBOARD);
   expect(result.current.state.activeGroupId).toBe('g1');
 });
 test('falha de leitura nunca abre criação de jogador ou grupo',()=>{
@@ -35,10 +35,10 @@ test('falha de leitura nunca abre criação de jogador ou grupo',()=>{
   act(()=>mock.profileError(new Error('offline')));
   expect(result.current.state.bootstrapError).toBeTruthy();
 });
-test('retomar uma partida em andamento tem prioridade sobre a agenda',()=>{
+test('mantém o início mesmo com partida em andamento',()=>{
   saveMatchFlowSession('g1',{step:'in_game',allTeams:[[{id:'a'}],[{id:'b'}]],liveMatchId:'m1'});
   const {result}=renderHook(useAppBootstrap); signIn();loadProfile();loadGroups();
-  expect(result.current.state.currentView).toBe(APP_VIEWS.MATCH);
+  expect(result.current.state.currentView).toBe(APP_VIEWS.DASHBOARD);
 });
 test('troca de conta não reaproveita informações nem callbacks da conta anterior',()=>{
   const {result}=renderHook(useAppBootstrap);signIn();loadProfile();loadGroups();
@@ -65,7 +65,7 @@ test('relogin com a mesma conta aguarda novas leituras antes de abrir o app',()=
   act(()=>oldProfile({id:'u1',name:'Perfil antigo'}));
   expect(result.current.state.isLoading).toBe(true);
   loadGroups();loadProfile();
-  expect(result.current.state.currentView).toBe(APP_VIEWS.AGENDA);
+  expect(result.current.state.currentView).toBe(APP_VIEWS.DASHBOARD);
 });
 
 test('voltar para uma conta anterior antes da leitura da outra nao reusa o estado antigo',()=>{

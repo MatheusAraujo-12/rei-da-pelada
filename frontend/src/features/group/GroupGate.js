@@ -3,8 +3,8 @@ import { LucideArrowLeft, LucideLogIn, LucidePlusCircle } from 'lucide-react';
 
 import * as groupApi from '../../services/api/groupApi';
 
-const GroupGate = ({ user, playerProfile, onGroupAssociated, onBackToDashboard, t }) => {
-    const [mode, setMode] = useState('select');
+const GroupGate = ({ user, playerProfile, onGroupAssociated, onBackToDashboard, initialMode="select", t }) => {
+    const [mode, setMode] = useState(initialMode);
     const [groupName, setGroupName] = useState('');
     const [joinId, setJoinId] = useState('');
     const [error, setError] = useState('');

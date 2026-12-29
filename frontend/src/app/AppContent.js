@@ -1,4 +1,4 @@
-import React, { lazy, Suspense } from 'react';
+import React, { lazy, Suspense, useState } from 'react';
 
 
 import AgendaScreen from '../features/agenda/AgendaScreen';
@@ -20,6 +20,7 @@ import * as sessionApi from '../services/api/sessionApi';
 import { APP_VIEWS } from './views';
 
 const AppContent = ({ state, actions, t }) => {
+    const [gateMode,setGateMode]=useState("select");
     if (state.isLoading || state.bootstrapError) {
         return <main className="mx-auto min-h-[65dvh] max-w-sm flex flex-col items-center justify-center px-6 text-center" aria-busy={state.isLoading}>
             <img src="/logo192.png" alt="Rei da Pelada" className="w-24 h-24 object-contain rounded-2xl mb-7"/>
@@ -35,27 +36,18 @@ const AppContent = ({ state, actions, t }) => {
         return <CreatePlayerProfile user={state.user} onSave={actions.handleSavePlayer} t={t} />;
     }
 
-    if (state.userGroups.length === 0) {
-        return (
-            <GroupGate
-                user={state.user}
-                playerProfile={state.playerProfile}
-                onGroupAssociated={actions.handleGroupAssociated}
-                t={t}
-            />
-        );
-    }
-
-    const showNavBar = state.currentView !== APP_VIEWS.DASHBOARD && state.currentView !== APP_VIEWS.GROUP_GATE;
+    const view=(!state.activeGroupId && state.currentView!==APP_VIEWS.GROUP_GATE)?APP_VIEWS.DASHBOARD:state.currentView;
+    const showNavBar = view !== APP_VIEWS.DASHBOARD && view !== APP_VIEWS.GROUP_GATE;
     let mainComponent;
 
-    switch (state.currentView) {
+    switch (view) {
         case APP_VIEWS.GROUP_GATE:
             mainComponent = (
                 <GroupGate
                     user={state.user}
                     playerProfile={state.playerProfile}
                     onGroupAssociated={actions.handleGroupAssociated}
+                    initialMode={gateMode}
                     onBackToDashboard={() => actions.navigateToView(APP_VIEWS.DASHBOARD)}
                     t={t}
                 />
@@ -139,18 +131,19 @@ const AppContent = ({ state, actions, t }) => {
         case APP_VIEWS.DASHBOARD:
         default:
             return (
-                <UserDashboard
+                <Suspense fallback={<div className="rdp-loading" role="status">Carregando início.</div>}><UserDashboard key={state.user.uid}
                     playerProfile={state.playerProfile}
+                    uid={state.user.uid}
                     groups={state.userGroups}
                     activeGroupId={state.activeGroupId}
                     onEnterGroup={actions.handleEnterGroup}
                     onNavigate={actions.navigateToView}
-                    onGoToGroupGate={() => actions.navigateToView(APP_VIEWS.GROUP_GATE)}
+                    onGoToGroupGate={mode => {setGateMode(mode);actions.navigateToView(APP_VIEWS.GROUP_GATE);}}
                     onLogout={actions.handleLogout}
                     onLeaveGroup={state.setGroupToLeave}
                     onEditProfile={actions.openMyProfileModal}
                     t={t}
-                />
+                /></Suspense>
             );
     }
 

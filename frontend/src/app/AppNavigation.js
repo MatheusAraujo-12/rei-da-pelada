@@ -69,7 +69,7 @@ export default function AppNavigation({ currentView, previousView, isAdminOfActi
                     {[...primary, ...secondary].map(({key, icon: Icon, label, action}) => <button type="button" key={key} aria-current={currentView === key ? 'page' : undefined} onClick={() => choose(action)}><Icon size={21}/><span>{label}</span><LucideChevronRight size={17}/></button>)}
                 </nav>
                 <div className="rdp-drawer-footer">
-                    <button type="button" onClick={() => choose(() => onNavigate(APP_VIEWS.DASHBOARD))}><LucideLayoutGrid size={21}/><span>Meus grupos</span><LucideChevronRight size={17}/></button>
+                    <button type="button" onClick={() => choose(() => onNavigate(APP_VIEWS.DASHBOARD))}><LucideLayoutGrid size={21}/><span>Meu início</span><LucideChevronRight size={17}/></button>
                     {previousView && previousView !== currentView && <button type="button" onClick={() => choose(() => onBack(previousView))}><LucideArrowLeft size={21}/><span>{t('Voltar')}</span></button>}
                 </div>
             </aside>

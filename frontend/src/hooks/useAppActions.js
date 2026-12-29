@@ -281,10 +281,11 @@ export const useAppActions = ({ state, setters, t }) => {
 
     const handleLogout = () => authApi.logout();
 
-    const handleEnterGroup = (groupId) => {
+    const handleEnterGroup = (groupId, targetView=APP_VIEWS.AGENDA) => {
+        if (!state.userGroups.some(group=>group.id===groupId)) return;
         setters.setActiveGroupId(groupId);
         setters.setViewingSession(null);
-        navigateToView(APP_VIEWS.AGENDA);
+        navigateToView(targetView);
     };
 
     const openSessionsView = () => {
