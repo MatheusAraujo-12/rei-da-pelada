@@ -15,6 +15,7 @@ const UserDashboard = lazy(() => import('../features/dashboard/UserDashboard'));
 const MatchFlow = lazy(() => import('../features/matches/MatchFlow'));
 const PlayersView = lazy(() => import('../features/players/PlayersView'));
 import AppNavigation from './AppNavigation';
+import * as sessionApi from '../services/api/sessionApi';
 import { APP_VIEWS } from './views';
 
 const AppContent = ({ state, actions, t }) => {
@@ -62,7 +63,7 @@ const AppContent = ({ state, actions, t }) => {
         case APP_VIEWS.AGENDA:
             mainComponent = <AgendaScreen key={state.activeGroupId} groupId={state.activeGroupId} userId={state.user.uid}
                 groupName={state.userGroups.find(g=>g.id===state.activeGroupId)?.name} players={state.players} isAdmin={state.isAdminOfActiveGroup}
-                onStartMatch={()=>actions.navigateToView(APP_VIEWS.MATCH)} evaluation={<AgendaEvaluation key={state.activeGroupId+state.user.uid} groupId={state.activeGroupId} userId={state.user.uid} onEvaluate={session=>{state.setViewingSession({...session,openVoting:true});actions.navigateToView(APP_VIEWS.SESSIONS);}}/>}/>;
+                onStartMatch={()=>actions.navigateToView(APP_VIEWS.MATCH)} onManageSession={async id=>{const session=await sessionApi.getSessionById({groupId:state.activeGroupId,sessionId:id});state.setViewingSession(session);actions.navigateToView(APP_VIEWS.SESSIONS);}} evaluation={<AgendaEvaluation key={state.activeGroupId+state.user.uid} groupId={state.activeGroupId} userId={state.user.uid} onEvaluate={session=>{state.setViewingSession({...session,openVoting:true});actions.navigateToView(APP_VIEWS.SESSIONS);}}/>}/>;
             break;
         case APP_VIEWS.PLAYERS:
             mainComponent = <PlayersView key={state.activeGroupId} {...{
@@ -94,7 +95,7 @@ const AppContent = ({ state, actions, t }) => {
                 ? (
                     <SessionReportDetail
                         key={state.viewingSession.id} session={{ ...state.viewingSession, groupId: state.activeGroupId }} initialVoting={Boolean(state.viewingSession.openVoting)}
-                        onBack={() => state.setViewingSession(null)} isAdmin={state.isAdminOfActiveGroup} onEditMatch={state.setEditingMatch}
+                        onBack={() => state.setViewingSession(null)} isAdmin={state.isAdminOfActiveGroup} onEditMatch={state.setEditingMatch} players={state.players} onSaveAdmin={async patch=>{if(!state.isAdminOfActiveGroup)throw Error("Sem permissão.");const id=state.viewingSession.id;const saved=await sessionApi.updateSessionAdmin({groupId:state.activeGroupId,sessionId:id,patch});state.setViewingSession(prev=>prev?.id===id?{...prev,...saved}:prev);}}
                         t={t}
                     />
                 )

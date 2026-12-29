@@ -1,6 +1,9 @@
 import {
     deleteSessions,
     getSessionMatches,
+    getSessionById,
+    getSessionAdminContext,
+    updateSessionAdmin,
     saveSession,
     submitSessionFeedback,
     subscribeToSessionFeedback,
@@ -10,7 +13,7 @@ import {
     updateSession,
 } from '../repositories/firebaseSessionRepository';
 
-export { subscribeToSessions, subscribeToRecentSessions, subscribeToOwnSessionFeedback, subscribeToSessionFeedback, getSessionMatches, updateSession };
+export { subscribeToSessions, subscribeToRecentSessions, subscribeToOwnSessionFeedback, subscribeToSessionFeedback, getSessionMatches, getSessionById, getSessionAdminContext, updateSessionAdmin, updateSession };
 
 export const createSession = saveSession;
 export const removeSessions = deleteSessions;

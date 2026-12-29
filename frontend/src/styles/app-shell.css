@@ -250,3 +250,57 @@ body.theme-champions {
   .rdp-evaluation-card { padding:12px; gap:9px; }
 }
 @media(max-width:365px){.rdp-rank-filter-button span{display:none}.rdp-ranking-filter-grid{grid-template-columns:1fr}.rdp-pitch-slots>*{max-width:49%}}
+/* A symmetrical formation: 1–2–1–1, with ties grouped inside their position. */
+.rdp-pitch { padding:22px 17px; gap:0; }
+.rdp-pitch-row { position:relative; min-height:146px; padding:10px 8px 15px; align-content:start; gap:6px; }
+.rdp-pitch-row + .rdp-pitch-row { border-top:1px solid #d4edd11c; }
+.rdp-pitch-line-label { font-size:9px; letter-spacing:.18em; color:#d4edd1; opacity:.85; }
+.rdp-pitch-slots { display:grid; align-items:start; justify-items:center; gap:12px; margin:0 auto; width:100%; }
+.rdp-pitch-slots.is-single { grid-template-columns:minmax(0,1fr); }
+.rdp-pitch-slots.is-pair { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.rdp-pitch-slots > * { width:100%; max-width:none; }
+.rdp-pitch-slots.is-single > * { max-width:100%; }
+.rdp-formation-slot { gap:6px; align-content:start; }
+.rdp-formation-award { min-height:23px; }
+.rdp-pitch .rdp-formation-winners { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,104px),104px)); justify-content:center; gap:9px; }
+.rdp-pitch .rdp-formation-player { width:100%; min-height:88px; }
+.rdp-pitch .rdp-formation-player strong { display:block; min-height:28px; max-width:100%; }
+.rdp-pitch .rdp-formation-player .rdp-formation-position { display:none; }
+.rdp-pitch .rdp-formation-avatar { width:50px; height:50px; }
+.rdp-pitch .rdp-tie { margin-top:2px; }
+.rdp-admin-panel { display:grid; gap:14px; padding:19px; border:1px solid #48634e; border-radius:24px; background:linear-gradient(140deg,#203b28,#14271c 70%); text-align:left; }
+.rdp-admin-heading { display:flex; align-items:center; gap:12px; }
+.rdp-admin-heading h3 { font-size:18px; font-weight:850; color:#fff; }
+.rdp-admin-heading p { color:#b1c4b6; font-size:12px; }
+.rdp-admin-mark { width:43px; height:43px; display:grid; place-items:center; color:#f6cb58; border-radius:50%; background:#f6cb581a; }
+.rdp-admin-actions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; }
+.rdp-admin-actions button { display:flex; align-items:center; justify-content:center; min-height:58px; gap:8px; padding:10px 12px; border-radius:16px; border:1px solid #64816b55; background:#0c1a12a0; color:#dce9dd; font-weight:750; font-size:13px; }
+.rdp-admin-actions button svg:first-child { color:#f6cb58; flex-shrink:0; }
+.rdp-admin-actions button svg:last-child { margin-left:auto; flex-shrink:0; }
+.rdp-admin-actions button[aria-expanded="true"] { background:#f6cb58; color:#102218; border-color:#f6cb58; }
+.rdp-admin-actions button[aria-expanded="true"] svg { color:#102218; }
+.rdp-admin-body { display:grid; gap:12px; padding:14px 0 0; border-top:1px solid #ffffff15; }
+.rdp-admin-body h4 { font-size:16px; font-weight:800; }
+.rdp-admin-match { display:flex; align-items:center; gap:12px; border-radius:15px; padding:12px 15px; background:#101c15; border:1px solid #ffffff15; text-align:left; }
+.rdp-admin-match span { flex:1; display:grid; gap:3px; }
+.rdp-admin-match small,.rdp-admin-person small { font-size:11px; color:#a5b9a9; }
+.rdp-admin-match b { color:#f6cb58; font-size:21px; white-space:nowrap; }
+.rdp-admin-form { display:grid; gap:12px; }
+.rdp-admin-form label { display:grid; gap:6px; color:#c7d9ce; font-size:13px; font-weight:700; }
+.rdp-admin-form input { min-height:46px; border-radius:12px; min-width:0; width:100%; padding:9px 12px; border:1px solid #48634e; background:#102218; color:#fff; }
+.rdp-admin-roster { max-height:380px; overflow-y:auto; display:grid; gap:4px; }
+.rdp-admin-person { min-height:57px; display:flex; align-items:center; gap:10px; border-bottom:1px solid #ffffff12; padding:7px 3px; cursor:pointer; }
+.rdp-admin-person strong,.rdp-admin-person small { display:block; }
+.rdp-admin-person input { accent-color:#f6cb58; width:20px; height:20px; flex-shrink:0; }
+.rdp-admin-person-avatar { display:grid; place-items:center; width:38px; height:38px; border-radius:50%; background:#102218; color:#f6cb58; overflow:hidden; font-weight:800; flex-shrink:0; }
+.rdp-admin-person-avatar img { width:100%; height:100%; object-fit:cover; }
+@media(max-width:650px) {
+ .rdp-pitch { padding:15px 10px; }
+ .rdp-pitch-row { min-height:132px; padding:8px 4px 12px; }
+ .rdp-pitch .rdp-formation-avatar { width:46px; height:46px; }
+ .rdp-pitch .rdp-formation-winners { grid-template-columns:repeat(auto-fit,minmax(min(100%,86px),86px)); gap:6px; }
+ .rdp-pitch-slots { gap:8px; }
+ .rdp-admin-panel { padding:13px; }
+ .rdp-admin-actions { grid-template-columns:1fr; gap:6px; }
+ .rdp-admin-actions button { justify-content:flex-start; min-height:46px; }
+}

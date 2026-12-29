@@ -216,6 +216,7 @@ export const useAppActions = ({ state, setters, t }) => {
                 editedBy: state.user?.uid,
             });
             setters.setEditingMatch(null);
+            setters.setViewingSession(previous=>previous?{...previous,statsRevision:(previous.statsRevision||0)+1}:previous);
         } catch (error) {
             console.error('Erro ao atualizar a partida:', error);
             throw error;

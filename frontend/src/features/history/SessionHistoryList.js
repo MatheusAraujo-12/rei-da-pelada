@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { LucideTrash2 } from 'lucide-react';
 import countParticipants from '../matches/utils/countParticipants';
+import {sessionDateLabel,sessionTitle} from './sessionAdminModel';
 
 const SessionHistoryList = ({ sessions, onSelectSession, onDeleteSession, isAdmin, t }) => {
     const [selectedIds, setSelectedIds] = useState(new Set());
@@ -39,7 +40,7 @@ const SessionHistoryList = ({ sessions, onSelectSession, onDeleteSession, isAdmi
     };
 
     const getParticipantCount = (session) => {
-        const playersField = session?.players;
+        const playersField = session?.attendancePlayerIds ?? session?.players;
         if (Array.isArray(playersField)) return new Set(playersField.filter(Boolean)).size;
         if (playersField && typeof playersField === 'object') return new Set(Object.keys(playersField)).size;
         // Fallback: deduz do array de partidas
@@ -91,9 +92,9 @@ const SessionHistoryList = ({ sessions, onSelectSession, onDeleteSession, isAdmi
                         className="flex-grow text-left bg-gray-800 p-4 rounded-lg border border-gray-700 hover:border-yellow-500 transition-all"
                     >
                         <p className="font-bold text-xl text-white">
-                            {t('Pelada de')} {session.date ? new Date(session.date.seconds * 1000).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' }) : t('Data indefinida')}
+                            {sessionTitle(session)} · {sessionDateLabel(session)}
                         </p>
-                        <p className="text-sm text-gray-400">{getParticipantCount(session)} {t('participantes')}</p>
+                        <p className="text-sm text-gray-400">{getParticipantCount(session)} {t('presentes')}{session.location?' · '+session.location:''}</p>
                     </button>
                     {isAdmin && (
                         <button onClick={() => onDeleteSession([session])} className="p-4 bg-red-800 hover:bg-red-700 rounded-lg" title={t('Apagar Sessão')}>

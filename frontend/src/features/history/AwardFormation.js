@@ -90,7 +90,7 @@ export default function AwardFormation({day,date,groupName}) {
     return <div className="rdp-formation-layout">
         <div className="rdp-pitch">
             <div className="rdp-pitch-markings" aria-hidden="true"><i/><b/><em/></div>
-            {rows.map(row=><div className="rdp-pitch-row" key={row.label}><span className="rdp-pitch-line-label">{row.label}</span><div className="rdp-pitch-slots">{row.items.map(item=><AwardSlot key={item.key} item={item}/>)}</div></div>)}
+            {rows.map(row=><div className="rdp-pitch-row" key={row.label}><span className="rdp-pitch-line-label">{row.label}</span><div className={'rdp-pitch-slots '+(row.items.length===1?'is-single':'is-pair')}>{row.items.map(item=><AwardSlot key={item.key} item={item}/>)}</div></div>)}
         </div>
         <aside className="rdp-formation-side">
             <div className="rdp-formation-low"><div className="rdp-formation-side-label"><LucideCircleAlert size={18}/> Destaque à parte</div><AwardSlot item={low}/></div>

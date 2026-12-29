@@ -5,6 +5,8 @@ import * as statsApi from '../../services/api/statsApi';
 import { printReportImages, shareReportImages } from '../../native/reportSharing';
 import { getEditableMatchPlayers } from './editMatchStatsModel';
 import PostSessionVotingModal from './PostSessionVotingModal';
+import SessionAdminPanel from './SessionAdminPanel';
+import {attendanceIds,sessionDateLabel,sessionTitle} from './sessionAdminModel';
 
 // Reads the app's active theme (set on <body> by SettingsContext, see
 // src/styles/themes/index.css) so generated report images match whatever
@@ -24,7 +26,7 @@ const getReportTheme = () => {
   };
 };
 
-const SessionReportDetail = ({ session, onBack, isAdmin = false, onEditMatch, initialVoting = false, t = (s) => s }) => {
+const SessionReportDetail = ({ session, onBack, isAdmin = false, onEditMatch, players = [], onSaveAdmin, initialVoting = false, t = (s) => s }) => {
   const [matchesDetails, setMatchesDetails] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isVotingOpen, setIsVotingOpen] = useState(false);
@@ -49,7 +51,7 @@ const SessionReportDetail = ({ session, onBack, isAdmin = false, onEditMatch, in
       }
     };
     fetchMatches();
-  }, [session]);
+  }, [session?.id, session?.groupId, session?.matchIds, session?.matches, session?.statsRevision]);
 
   // Carrega feedback (notas e MVP) dos membros
   useEffect(() => {
@@ -226,9 +228,7 @@ const SessionReportDetail = ({ session, onBack, isAdmin = false, onEditMatch, in
       .sort((a, b) => (b.wins - a.wins) || (b.goals - a.goals) || (b.assists - a.assists));
   }, [session?.players, session?.stats, matchesDetails]);
 
-  const sessionDate = session?.date?.seconds
-    ? new Date(session.date.seconds * 1000).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' })
-    : session?.date instanceof Date ? session.date.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' }) : '';
+  const sessionDate = sessionDateLabel(session);
 
   const participants = useMemo(() => {
     const map = new Map();
@@ -830,10 +830,11 @@ const SessionReportDetail = ({ session, onBack, isAdmin = false, onEditMatch, in
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(251,191,36,0.06),transparent_55%)]" />
       <div className="relative space-y-10">
       <header className="text-center space-y-3">
-        <h2 className="text-4xl font-extrabold tracking-tight text-yellow-400">Relatorio da Sessao</h2>
-        <p className="text-lg text-gray-300">{sessionDate}</p>
+        <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-yellow-400">{sessionTitle(session)}</h2>
+        <p className="text-lg text-gray-300">{sessionDate}{session.location?' · '+session.location:''}</p><p className="text-sm text-gray-400">{attendanceIds(session).length} presentes · {matchesDetails.length} partidas</p>
       </header>
 
+      {isAdmin&&onSaveAdmin&&<SessionAdminPanel session={session} players={players} matches={matchesDetails} loading={loading} onEditMatch={onEditMatch} onSave={onSaveAdmin} onLoadContext={()=>sessionApi.getSessionAdminContext({groupId:session.groupId,sessionId:session.id})}/>}
       <div className="flex flex-wrap items-center justify-center gap-4">
         <button
           onClick={handleOpenVoting}
