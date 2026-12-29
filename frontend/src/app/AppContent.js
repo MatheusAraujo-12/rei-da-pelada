@@ -13,6 +13,7 @@ const SessionReportDetail = lazy(() => import('../features/history/SessionReport
 const HallOfFame = lazy(() => import('../features/history/HallOfFame'));
 const UserDashboard = lazy(() => import('../features/dashboard/UserDashboard'));
 const MatchFlow = lazy(() => import('../features/matches/MatchFlow'));
+const ClubScreen = lazy(() => import('../features/club/ClubScreen'));
 const PlayersView = lazy(() => import('../features/players/PlayersView'));
 import AppNavigation from './AppNavigation';
 import * as sessionApi from '../services/api/sessionApi';
@@ -62,8 +63,15 @@ const AppContent = ({ state, actions, t }) => {
             break;
         case APP_VIEWS.AGENDA:
             mainComponent = <AgendaScreen key={state.activeGroupId} groupId={state.activeGroupId} userId={state.user.uid}
-                groupName={state.userGroups.find(g=>g.id===state.activeGroupId)?.name} players={state.players} isAdmin={state.isAdminOfActiveGroup}
+                groupSettings={state.activeGroup} groupName={state.userGroups.find(g=>g.id===state.activeGroupId)?.name} players={state.players} isAdmin={state.isAdminOfActiveGroup}
                 onStartMatch={()=>actions.navigateToView(APP_VIEWS.MATCH)} onManageSession={async id=>{const session=await sessionApi.getSessionById({groupId:state.activeGroupId,sessionId:id});state.setViewingSession(session);actions.navigateToView(APP_VIEWS.SESSIONS);}} evaluation={<AgendaEvaluation key={state.activeGroupId+state.user.uid} groupId={state.activeGroupId} userId={state.user.uid} onEvaluate={session=>{state.setViewingSession({...session,openVoting:true});actions.navigateToView(APP_VIEWS.SESSIONS);}}/>}/>;
+            break;
+        case APP_VIEWS.FINANCE:
+        case APP_VIEWS.CAREER:
+        case APP_VIEWS.MURAL:
+        case APP_VIEWS.NOTIFICATIONS:
+        case APP_VIEWS.ADMIN:
+            mainComponent=<ClubScreen key={state.activeGroupId+state.currentView} view={state.currentView} groupId={state.activeGroupId} groupSettings={state.activeGroup} uid={state.user.uid} players={state.players} matches={state.matches} navigate={actions.navigateToView} evaluation={state.currentView===APP_VIEWS.NOTIFICATIONS?<AgendaEvaluation groupId={state.activeGroupId} userId={state.user.uid} onEvaluate={session=>{state.setViewingSession({...session,openVoting:true});actions.navigateToView(APP_VIEWS.SESSIONS);}}/>:null}/>;
             break;
         case APP_VIEWS.PLAYERS:
             mainComponent = <PlayersView key={state.activeGroupId} {...{

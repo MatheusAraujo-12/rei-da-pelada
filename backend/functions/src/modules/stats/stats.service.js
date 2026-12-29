@@ -41,7 +41,7 @@ const ensureGroupAccess = async ({ groupId, uid, requireAdmin = false }) => {
     }
 
     const isOwner = group.createdBy === uid;
-    const isAdmin = Array.isArray(group.admins) && group.admins.includes(uid);
+    const isAdmin = Array.isArray(group.members) && group.members.includes(uid) && Array.isArray(group.admins) && group.admins.includes(uid);
     const isMember = Array.isArray(group.members) && group.members.includes(uid);
 
     if (requireAdmin && !isOwner && !isAdmin) {
@@ -273,6 +273,14 @@ const applyMatchProgression = async ({ data, auth }) => {
 
         if (groupResult) {
             groupResult.progression = markMatchProcessed(groupResult.progression, matchId);
+            if (matchId && groupResult.changed) {
+                const history = Array.isArray(groupPlayer.progression?.overallHistory) ? groupPlayer.progression.overallHistory : [];
+                groupResult.progression.overallHistory = [...history.filter(record => record.matchId !== matchId), {
+                    matchId, recordedAt: new Date().toISOString(),
+                    before: calculateOverall(groupPlayer.selfOverall || {}),
+                    after: calculateOverall(groupResult.skills),
+                }].slice(-100);
+            }
         }
 
         if (groupResult?.changed) {

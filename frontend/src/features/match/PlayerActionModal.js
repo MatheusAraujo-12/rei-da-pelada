@@ -1,7 +1,7 @@
 import React from 'react';
 import { LucideX, LucideGoal, LucideHandshake, LucideMove, LucideShield, LucideReplace, LucideFrown, LucideHand, LucideFlag } from 'lucide-react';
 
-const PlayerActionModal = ({ isOpen, onClose, player, onStat, onSubstitute, onGoal, t }) => {
+const PlayerActionModal = ({ isOpen, onClose, player, onStat, onSubstitute, onSwap, onGoal, t }) => {
     if (!isOpen || !player) return null;
 
     const actions = [
@@ -16,6 +16,7 @@ const PlayerActionModal = ({ isOpen, onClose, player, onStat, onSubstitute, onGo
         { label: t('Substituir'), icon: LucideReplace, action: onSubstitute, color: 'bg-gray-600 hover:bg-gray-500' }
     ];
 
+    if (onSwap) actions.push({label:'Trocar de time',icon:LucideReplace,action:onSwap,color:'bg-gray-600 hover:bg-gray-500'});
     if (player.position === 'Goleiro') {
         actions.unshift({ label: t('Defesa'), icon: LucideHand, action: () => onStat('saves'), color: 'bg-blue-700 hover:bg-blue-600' });
     }
@@ -25,9 +26,9 @@ const PlayerActionModal = ({ isOpen, onClose, player, onStat, onSubstitute, onGo
             <div className="bg-gray-900 rounded-2xl shadow-2xl p-6 w-full max-w-sm max-h-[90dvh] overflow-y-auto text-white border border-yellow-400/30">
                 <div className="flex justify-between items-center mb-6">
                     <h2 className="text-2xl font-bold text-yellow-400">{player.name}</h2>
-                    <button onClick={onClose} className="p-2 rounded-full hover:bg-gray-700 transition-colors"><LucideX className="w-6 h-6" /></button>
+                    <button onClick={onClose} aria-label="Fechar ações" className="p-2 rounded-full hover:bg-gray-700 transition-colors"><LucideX className="w-6 h-6" /></button>
                 </div>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-2 gap-2">
                     {actions.map(action => (
                         <button 
                             key={action.label}
@@ -35,9 +36,9 @@ const PlayerActionModal = ({ isOpen, onClose, player, onStat, onSubstitute, onGo
                                 action.action();
                                 // Fechamento do modal eh tratado pelo componente pai (para fluxo de multi-modais)
                             }}
-                            className={`flex flex-col items-center justify-center p-3 rounded-lg text-white font-semibold ${action.color} transition-transform transform hover:scale-105`}
+                            className={`flex flex-row gap-2 items-center justify-start p-3 min-h-[56px] rounded-xl text-white text-sm font-semibold ${action.color} transition-transform transform hover:scale-105`}
                         >
-                            <action.icon className="w-8 h-8 mb-2" />
+                            <action.icon className="w-5 h-5 shrink-0" />
                             {action.label}
                         </button>
                     ))}

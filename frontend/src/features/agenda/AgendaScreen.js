@@ -2,6 +2,7 @@ import React, {useEffect,useMemo,useState} from 'react';
 import {LucideCalendar,LucideMapPin,LucideUsers,LucideCheckCircle,LucideClock,LucideShare2,LucidePlus,LucideEdit} from 'lucide-react';
 import {buildAttendance,getDraftPlayerIds,validateEvent} from './agendaModel';
 import * as api from './agendaRepository';
+import {subscribeGroup} from '../club/clubRepository';
 import {hasResumableSession,loadMatchFlowState,saveMatchFlowConfig} from '../matches/services/matchLocalStorage';
 
 const input='w-full rounded-xl bg-gray-950 border border-gray-700 text-white px-3 py-3 min-w-0';
@@ -11,8 +12,10 @@ const localDate = value => {const d=new Date(value);return new Date(d.getTime()-
 const formatDate = value => new Date(value).toLocaleString('pt-BR',{weekday:'long',day:'2-digit',month:'long',hour:'2-digit',minute:'2-digit'});
 const Avatar=({player})=><span className="w-10 h-10 rounded-full overflow-hidden bg-gray-700 flex shrink-0 items-center justify-center text-xs font-extrabold text-yellow-200">{player?.photoURL?<img src={player.photoURL} alt="" className="h-full w-full object-cover" loading="lazy" decoding="async"/>:(player?.name||'?').slice(0,2).toUpperCase()}</span>;
 
-export default function AgendaScreen({groupId,userId,groupName,players=[],isAdmin,onStartMatch,onManageSession,evaluation}){
+export default function AgendaScreen({groupId,userId,groupName,players=[],isAdmin,onStartMatch,onManageSession,evaluation,groupSettings}){
     const [events,setEvents]=useState([]);
+    const [priority,setPriority]=useState({});
+    useEffect(()=>{if(groupSettings!==undefined){setPriority(groupSettings||{});return;}setPriority({});if(groupId)return subscribeGroup(groupId,setPriority,()=>setPriority({}));},[groupId,groupSettings]);
     const [rows,setRows]=useState([]);
     const [selected,setSelected]=useState('');
     const [form,setForm]=useState(null);
@@ -29,7 +32,7 @@ export default function AgendaScreen({groupId,userId,groupName,players=[],isAdmi
         return api.subscribeAttendance(groupId,event.id,setRows,e=>{setError('Não foi possível carregar a lista.');console.error(e);});
     },[groupId,event?.id]);
     const profiles=useMemo(()=>new Map(players.map(p=>[p.id,p])),[players]);
-    const attendance=useMemo(()=>buildAttendance(event||{capacity:0},rows,[...profiles.keys()]),[event,rows,profiles]);
+    const attendance=useMemo(()=>buildAttendance(event||{capacity:0},rows,[...profiles.keys()],priority),[event,rows,profiles,priority]);
     const own=rows.find(row=>row.playerId===userId);
     const responded=new Set(rows.filter(row=>['confirmed','declined'].includes(row.status)).map(row=>row.playerId));
     const pending=players.filter(player=>!responded.has(player.id));
@@ -90,6 +93,7 @@ export default function AgendaScreen({groupId,userId,groupName,players=[],isAdmi
             {isAdmin&&active&&<div className="space-y-2"><button disabled={busy} onClick={prepare} className={primary+' w-full'}>{hasResumableSession(groupId)?'Retomar noite em andamento':'Preparar escalação e sortear times'}</button><p className="text-xs text-gray-400 text-center">Quem chegou tem prioridade no sorteio. Confirmações excedentes permanecem na espera.</p></div>}
             </div>
             <section className="rdp-panel"><h3 className="rdp-attendance-heading"><LucideUsers size={18} className="text-yellow-400"/> {active?'Lista de presença':'Lista original da agenda'}</h3>
+                {priority.priorityPolicy==='monthly'&&<p className="p-3 text-xs text-gray-300">Vagas priorizam mensalistas; a ordem de confirmação vale dentro de cada categoria.</p>}
                 {attendance.confirmed.length?attendance.confirmed.map(row=>renderRow(row)):<p className="p-4 text-sm text-gray-400">Nenhum jogador confirmou ainda.</p>}
                 {attendance.waiting.length>0&&<><h4 className="px-4 py-3 bg-gray-950 font-semibold text-amber-300 flex items-center gap-2"><LucideClock size={17}/> Lista de espera</h4>{attendance.waiting.map(row=>renderRow(row,true))}</>}
                 <div className="grid grid-cols-2 border-t border-gray-700 text-sm"><div className="px-4 py-3"><span className="block text-gray-400 text-xs">Não vão</span><strong className="tabular-nums">{attendance.declined.length}</strong></div><div className="px-4 py-3 border-l border-gray-700"><span className="block text-gray-400 text-xs">Sem resposta</span><strong className="tabular-nums">{pending.length}</strong></div></div>

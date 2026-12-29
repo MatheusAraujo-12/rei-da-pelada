@@ -21,3 +21,8 @@ test('evento exige data futura, local e capacidade válida',()=>{
   expect(model.validateEvent({startsAt:100,location:'Campo',capacity:10},200)).not.toBeNull();
   expect(model.validateEvent({startsAt:300,location:'Campo',capacity:10},200)).toBeNull();
 });
+test('mensalistas ganham prioridade apenas quando configurada',()=>{
+    const rows=[{playerId:'a',status:'confirmed',confirmedAt:10},{playerId:'b',status:'confirmed',confirmedAt:20}];
+    expect(model.buildAttendance({capacity:1},rows,['a','b']).confirmed[0].playerId).toBe('a');
+    expect(model.buildAttendance({capacity:1},rows,['a','b'],{priorityPolicy:'monthly',monthlyPlayerIds:['b']}).confirmed[0].playerId).toBe('b');
+});

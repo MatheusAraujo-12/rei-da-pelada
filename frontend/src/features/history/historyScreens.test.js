@@ -7,11 +7,14 @@ const match = {id:'m', date:new Date(), score:{teamA:1,teamB:0}, teams:{teamA:[{
 
 test('Hall permite selecionar métrica e localizar participante por nome sem acento',()=>{
     render(<HallOfFame matches={[match]} players={[]}/>);
-    fireEvent.click(screen.getByRole('button',{name:'Assistências'}));
-    const search=screen.getByRole('textbox',{name:'Buscar jogador no ranking'});
-    fireEvent.change(search,{target:{value:'joao'}});
+    fireEvent.click(screen.getByRole('button',{name:'Filtros'}));
+    fireEvent.change(screen.getByLabelText('Estatística'),{target:{value:'assists'}});
+    fireEvent.change(screen.getByLabelText('Buscar jogador'),{target:{value:'joao'}});
+    fireEvent.click(screen.getByRole('button',{name:'Aplicar filtros'}));
     expect(screen.getByText('Nenhum jogador encontrado.')).toBeInTheDocument();
-    fireEvent.change(search,{target:{value:'pedro'}});
+    fireEvent.click(screen.getByRole('button',{name:'Filtros'}));
+    fireEvent.change(screen.getByLabelText('Buscar jogador'),{target:{value:'pedro'}});
+    fireEvent.click(screen.getByRole('button',{name:'Aplicar filtros'}));
     expect(screen.queryByText('Nenhum jogador encontrado.')).not.toBeInTheDocument();
 });
 

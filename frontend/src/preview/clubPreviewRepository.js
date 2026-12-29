@@ -1,0 +1,18 @@
+import {players,group} from './designPreviewFixtures';
+const data={financeCharges:[],financeEntries:[],clubPosts:[{id:'welcome',title:'Pelada de quinta',body:'Confirme presença na agenda até quarta-feira.',type:'notice',options:[],closed:false,createdBy:players[0].id,createdAt:Date.now()}],joinRequests:[{id:'demo-request',name:'Gabriel Alves',status:'pending',createdAt:Date.now()}]};
+let settings={...group,createdBy:players[0].id,members:players.map(p=>p.id),admins:[players[1].id]};
+const listeners=new Map(),votes={};const listen=(key,cb,read)=>{if(!listeners.has(key))listeners.set(key,new Set());listeners.get(key).add(cb);cb(read());return()=>listeners.get(key).delete(cb);};
+const notify=(key,value)=>listeners.get(key)?.forEach(cb=>cb(value));const push=(key,items)=>{data[key]=[...items,...data[key]];notify(key,data[key]);};
+const make=(uid,fields)=>({...fields,id:crypto.randomUUID(),createdBy:uid,createdAt:Date.now(),updatedAt:Date.now(),updatedBy:uid});
+const change=(key,id,patch)=>{data[key]=data[key].map(r=>r.id===id?{...r,...patch}:r);notify(key,data[key]);};
+export const subscribeGroup=(_id,cb)=>listen('group',cb,()=>settings);
+export const subscribeRows=(_id,key,cb)=>listen(key,cb,()=>data[key]||[]);
+export const subscribeVotes=(_id,post,cb)=>listen('vote'+post,cb,()=>votes[post]||[]);
+export const createCharges=async(_id,uid,charges)=>push('financeCharges',charges.map(c=>make(uid,{...c,status:'open'})));
+export const transitionCharge=async(_id,uid,item,status)=>change('financeCharges',item,{status,updatedBy:uid,updatedAt:Date.now()});
+export const createEntry=async(_id,uid,entry)=>push('financeEntries',[make(uid,entry)]);
+export const createPost=async(_id,uid,post)=>push('clubPosts',[make(uid,{...post,closed:false})]);
+export const closePost=async(_id,uid,item)=>change('clubPosts',item,{closed:true,updatedBy:uid,updatedAt:Date.now()});
+export const vote=async(_id,uid,post,optionIndex)=>{if((votes[post]||[]).some(v=>v.id===uid))throw Error('Voto já registrado.');votes[post]=[...(votes[post]||[]),{id:uid,optionIndex}];notify('vote'+post,votes[post]);};
+export const updateSettings=async(_id,uid,patch)=>{settings={...settings,...patch,clubUpdatedBy:uid,clubUpdatedAt:Date.now()};notify('group',settings);};
+export const resolveRequest=async(_id,uid,item,status)=>change('joinRequests',item,{status,updatedBy:uid,updatedAt:Date.now()});

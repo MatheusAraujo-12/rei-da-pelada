@@ -35,6 +35,8 @@ const GroupGate = ({ user, playerProfile, onGroupAssociated, onBackToDashboard, 
                 setError(t('Grupo não encontrado. Verifique o ID.'));
                 return;
             }
+            if(result.approvalPending){setError('Solicitação enviada. Após aprovação, tente entrar novamente.');return;}
+            if(result.approvalRejected){setError('Solicitação recusada. Entre em contato com o administrador.');return;}
             onGroupAssociated(result.groupIds || [joinId.trim()]);
         } catch (exception) {
             console.error('Erro ao entrar no grupo:', exception);

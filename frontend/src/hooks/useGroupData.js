@@ -7,6 +7,7 @@ export const useGroupData = ({ user, activeGroupId }) => {
     const scope = user?.uid && activeGroupId ? `${user.uid}:${activeGroupId}` : null;
     const [players, setPlayers] = useState([]);
     const [playersScope, setPlayersScope] = useState(null);
+    const [activeGroup,setActiveGroup]=useState(null);
     const [groupScope, setGroupScope] = useState(null);
     const [isAdminOfActiveGroup, setIsAdminOfActiveGroup] = useState(false);
     const globalPlayerSubsRef = useRef(new Map());
@@ -64,12 +65,13 @@ export const useGroupData = ({ user, activeGroupId }) => {
         const unsubscribeGroup = groupApi.subscribeToGroup(activeGroupId, (groupData) => {
             if (!active) return;
             setGroupScope(scope);
+            setActiveGroup(groupData);
             if (!groupData) {
                 setIsAdminOfActiveGroup(false);
                 return;
             }
             const isOwner = groupData.createdBy === user.uid;
-            const isListedAdmin = Array.isArray(groupData.admins) && groupData.admins.includes(user.uid);
+            const isListedAdmin = (groupData.members||[]).includes(user.uid) && Array.isArray(groupData.admins) && groupData.admins.includes(user.uid);
             setIsAdminOfActiveGroup(isOwner || isListedAdmin);
         });
 
@@ -101,6 +103,6 @@ export const useGroupData = ({ user, activeGroupId }) => {
         };
     }, [activeGroupId, clearGlobalPlayerSubscriptions, syncGlobalPlayerSubscriptions, user, scope]);
 
-    return { players: playersScope === scope ? players : [], setPlayers, isAdminOfActiveGroup: groupScope === scope ? isAdminOfActiveGroup : false, setIsAdminOfActiveGroup, groupReady: Boolean(scope && groupScope === scope) };
+    return { activeGroup:groupScope===scope?activeGroup:null, players: playersScope === scope ? players : [], setPlayers, isAdminOfActiveGroup: groupScope === scope ? isAdminOfActiveGroup : false, setIsAdminOfActiveGroup, groupReady: Boolean(scope && groupScope === scope) };
 };
 

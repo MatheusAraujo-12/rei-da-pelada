@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { LucideArrowLeft, LucideCalendar, LucideHistory, LucideSwords, LucideTrophy, LucideUsers, LucideShield, LucideMenu, LucideX, LucideLayoutGrid, LucideChevronRight } from 'lucide-react';
+import { LucideArrowLeft, LucideCalendar, LucideHistory, LucideSwords, LucideTrophy, LucideUsers, LucideShield, LucideMenu, LucideX, LucideLayoutGrid, LucideChevronRight, LucideWallet, LucideBell, LucideUserRound, LucideMessageSquare, LucideSettings } from 'lucide-react';
 import { APP_VIEWS } from './views';
 
 export const navigationItems = (admin, onNavigate, onOpenSessions, t) => [
@@ -7,6 +7,10 @@ export const navigationItems = (admin, onNavigate, onOpenSessions, t) => [
     { key: APP_VIEWS.PLAYERS, icon: LucideUsers, label: t('Elenco'), action: () => onNavigate(APP_VIEWS.PLAYERS) },
     ...(admin ? [{ key: APP_VIEWS.MATCH, icon: LucideSwords, label: t('Jogo'), action: () => onNavigate(APP_VIEWS.MATCH) }] : []),
     { key: APP_VIEWS.HALL_OF_FAME, icon: LucideTrophy, label: t('Ranking'), action: () => onNavigate(APP_VIEWS.HALL_OF_FAME) },
+    { key: APP_VIEWS.CAREER, icon: LucideUserRound, label: 'Carreira', action: () => onNavigate(APP_VIEWS.CAREER) },
+    { key: APP_VIEWS.MURAL, icon: LucideMessageSquare, label: 'Mural', action: () => onNavigate(APP_VIEWS.MURAL) },
+    { key: APP_VIEWS.NOTIFICATIONS, icon: LucideBell, label: 'Notificações', action: () => onNavigate(APP_VIEWS.NOTIFICATIONS) },
+    ...(admin ? [{key:APP_VIEWS.FINANCE,icon:LucideWallet,label:'Financeiro',action:()=>onNavigate(APP_VIEWS.FINANCE)},{key:APP_VIEWS.ADMIN,icon:LucideSettings,label:'Administração',action:()=>onNavigate(APP_VIEWS.ADMIN)}] : []),
     { key: APP_VIEWS.SESSIONS, icon: LucideHistory, label: t('Sessões'), action: onOpenSessions },
     { key: APP_VIEWS.GROUP, icon: LucideShield, label: t('Grupo'), action: () => onNavigate(APP_VIEWS.GROUP) },
     ...(admin ? [{ key: APP_VIEWS.HISTORY, icon: LucideHistory, label: t('Histórico'), action: () => onNavigate(APP_VIEWS.HISTORY) }] : []),

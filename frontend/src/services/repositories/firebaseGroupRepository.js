@@ -101,9 +101,18 @@ export const joinGroup = async ({ user, playerProfile, groupId }) => {
         return { groupExists: false, groupIds: [] };
     }
 
-    await updateDoc(groupDocRef, {
-        members: arrayUnion(user.uid),
-    });
+    const groupData=groupSnapshot.data();
+    if (!(groupData.members||[]).includes(user.uid)) {
+        if(groupData.requireApproval===true){
+            const requestRef=doc(groupDocRef,'joinRequests',user.uid),request=await getDoc(requestRef);
+            if(!request.exists()){
+                await setDoc(requestRef,{name:String(playerProfile.name||'Jogador').slice(0,100),status:'pending',createdAt:serverTimestamp()});
+                return {groupExists:true,approvalPending:true};
+            }
+            if(request.data().status!=='approved')return {groupExists:true,approvalPending:request.data().status==='pending',approvalRejected:request.data().status==='rejected'};
+        }
+        await updateDoc(groupDocRef, {members:arrayUnion(user.uid)});
+    }
 
     const userDocRef = doc(db, 'users', user.uid);
     await setDoc(userDocRef, {

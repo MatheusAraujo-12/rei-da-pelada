@@ -2,6 +2,7 @@ import React from 'react';
 import {render,screen,fireEvent} from '@testing-library/react';
 import AgendaScreen from './AgendaScreen';
 import {loadMatchFlowState} from '../matches/services/matchLocalStorage';
+vi.mock('../club/clubRepository',()=>({subscribeGroup:(_,cb)=>{cb({});return ()=>{};}}));
 const api=vi.hoisted(()=>({attendance:vi.fn(),save:vi.fn()}));
 vi.mock('./agendaRepository',()=>({
   subscribeEvents:(_,callback)=>{callback([{id:'event1',startsAt:Date.now()+3600000,location:'Campo Central',capacity:2,status:'scheduled'}]);return ()=>{};},

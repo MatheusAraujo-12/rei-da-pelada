@@ -5,10 +5,11 @@ export const validateEvent = ({startsAt,location,capacity}, now=Date.now()) => {
     if (!Number.isInteger(capacity) || capacity < 2 || capacity > 200) return 'Informe entre 2 e 200 vagas.';
     return null;
 };
-export const buildAttendance = (event, rows, validIds) => {
+export const buildAttendance = (event, rows, validIds, priority={}) => {
     const valid = new Set(validIds);
     const unique = new Map(rows.filter(row=>valid.has(row.playerId)).map(row=>[row.playerId,row]));
-    const ordered = [...unique.values()].sort((a,b)=>(millis(a.confirmedAt)-millis(b.confirmedAt)) || a.playerId.localeCompare(b.playerId));
+    const monthly = new Set(priority.monthlyPlayerIds||[]);
+    const ordered = [...unique.values()].sort((a,b)=>(priority.priorityPolicy==='monthly'?Number(monthly.has(b.playerId))-Number(monthly.has(a.playerId)):0)||(millis(a.confirmedAt)-millis(b.confirmedAt)) || a.playerId.localeCompare(b.playerId));
     const yes = ordered.filter(row=>row.status==='confirmed');
     return {confirmed:yes.slice(0,event.capacity),waiting:yes.slice(event.capacity),declined:ordered.filter(row=>row.status==='declined')};
 };

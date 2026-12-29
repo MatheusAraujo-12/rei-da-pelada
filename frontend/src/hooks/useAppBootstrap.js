@@ -15,7 +15,7 @@ export const useAppBootstrap = () => {
     const {playerProfile,setPlayerProfile,userGroups,setUserGroups,activeGroupId,setActiveGroupId,userDataReady,bootstrapError,retry}=useUserData({user});
     const isLoading=!authReady || Boolean(user && !userDataReady && !bootstrapError);
     const group=userGroups.find(item=>item.id===activeGroupId);
-    const initialAdmin=Boolean(group && user && (group.createdBy===user.uid || group.admins?.includes(user.uid)));
+    const initialAdmin=Boolean(group && user && (group.createdBy===user.uid || (group.members?.includes(user.uid) && group.admins?.includes(user.uid))));
     const initialView=activeGroupId ? (initialAdmin && hasResumableSession(activeGroupId) ? APP_VIEWS.MATCH : APP_VIEWS.AGENDA) : APP_VIEWS.DASHBOARD;
     const currentView=selectedView || initialView;
     // Commit the initial route without a visible intermediate view. Explicit
@@ -31,7 +31,7 @@ export const useAppBootstrap = () => {
     const {state:modalState,setters:modalSetters,resetModals}=useModalState();
     useEffect(()=>{resetModals();},[activeGroupId,user?.uid,resetModals]);
     return {
-        state:{user,isLoading,bootstrapError,currentView,previousView,playerProfile,userGroups,activeGroupId,isAdminOfActiveGroup,players,matches,savedSessions,...modalState},
+        state:{user,isLoading,bootstrapError,currentView,previousView,playerProfile,userGroups,activeGroupId,activeGroup:groupData.activeGroup,isAdminOfActiveGroup,players,matches,savedSessions,...modalState},
         setters:{setUser,retryBootstrap:retry,setCurrentView,setPreviousView,setPlayerProfile,setUserGroups,setActiveGroupId,setIsAdminOfActiveGroup,setPlayers,setMatches,setSavedSessions,...modalSetters},
     };
 };

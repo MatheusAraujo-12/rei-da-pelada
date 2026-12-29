@@ -9,7 +9,6 @@ import countParticipants from './utils/countParticipants';
 import { getActiveTeamOptions, getAvailableSubstitutes, getBenchQueue, getPlayingTeams, getWaitingTeams } from './utils/matchStateSelectors';
 import rebuildTeamsIfNeeded from './utils/rebuildTeamsIfNeeded';
 import { buildResultsPerPlayer, buildFinalMatchParticipants, deepClone, fillPlayerStats, removeTimelineAction } from './utils/matchTransformers';
-import BenchPanel from './components/BenchPanel';
 import LatePlayerModal from './components/LatePlayerModal';
 import QueuePanel from './components/QueuePanel';
 import QuickAddModal from './components/QuickAddModal';
@@ -595,7 +594,7 @@ const ActiveMatch = ({
                         console.error(error);
                     }
                 }}
-                onPlayerAction={(player, teamKey) => setPlayerForAction({ player, teamKey })}
+                onPlayerAction={(player, teamKey) => setPlayerForAction(player ? { player, teamKey } : null)}
                 onGoal={handleGoal}
                 onSelectAssister={handleSelectAssister}
                 onInitiateSubstitution={handleInitiateSubstitution}
@@ -608,15 +607,6 @@ const ActiveMatch = ({
                 t={t}
             />
 
-
-            <BenchPanel
-                isOpen={showBench}
-                benchPlayers={benchPlayers}
-                teamOptions={activeTeamOptions}
-                onAddToTeam={handleAddPlayerToTeam}
-                onClose={() => setShowBench(false)}
-                t={t}
-            />
 
             {showBench && (
                 <ReservePanel

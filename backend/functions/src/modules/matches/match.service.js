@@ -117,7 +117,7 @@ const ensureGroupAdmin = async ({ groupId, uid }) => {
     }
 
     const isOwner = group.createdBy === uid;
-    const isAdmin = Array.isArray(group.admins) && group.admins.includes(uid);
+    const isAdmin = Array.isArray(group.members) && group.members.includes(uid) && Array.isArray(group.admins) && group.admins.includes(uid);
     if (!isOwner && !isAdmin) {
         throw new HttpsError('permission-denied', 'Only organizers can change this match.');
     }

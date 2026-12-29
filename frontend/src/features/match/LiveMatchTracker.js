@@ -228,6 +228,7 @@ const LiveMatchTracker = ({
     notes = '',
     onNotesChange = () => {},
     onInitiateSubstitution,
+    onInitiateTeamSwap,
     onTogglePause,
     onAddMinute,
     onSetTimer = () => {},
@@ -246,13 +247,12 @@ const LiveMatchTracker = ({
     t,
 }) => {
     const [showConfirm, setShowConfirm] = useState(false);
-    const [showFabMenu, setShowFabMenu] = useState(false);
     const [isPlayerPickerOpen, setIsPlayerPickerOpen] = useState(false);
     const [isNotesOpen, setIsNotesOpen] = useState(false);
     const [isEnding, setIsEnding] = useState(false);
     const [isTimerAdjustOpen, setIsTimerAdjustOpen] = useState(false);
     const [isReplaceTeamOpen, setIsReplaceTeamOpen] = useState(false);
-    const fieldStripes = React.useMemo(() => Array.from({ length: 6 }), []);
+    const [showFinish, setShowFinish] = useState(false);
 
     const getEventVisual = (type) => {
         const baseVisual = {
@@ -398,17 +398,9 @@ const LiveMatchTracker = ({
         if (player) onPlayerAction(player, teamKey);
     };
 
-    const fieldAnimationStyles = `@keyframes interactive-field-ball {
-        0% { transform: translate(-50%, -50%) translateX(-120px) translateY(0); }
-        25% { transform: translate(-50%, -50%) translateX(-60px) translateY(-12px); }
-        50% { transform: translate(-50%, -50%) translateX(0) translateY(0); }
-        75% { transform: translate(-50%, -50%) translateX(60px) translateY(-12px); }
-        100% { transform: translate(-50%, -50%) translateX(-120px) translateY(0); }
-    }`;
-
     return (
         <>
-            <style>{fieldAnimationStyles}</style>
+            <ConfirmationModal isOpen={showFinish} title="Encerrar partida?" message="Confirme o placar antes de finalizar." onConfirm={() => { setShowFinish(false); handleEndMatchClick(); }} onClose={() => setShowFinish(false)} t={t}/>
 
             <TimerAdjustModal
                 isOpen={isTimerAdjustOpen}
@@ -422,7 +414,7 @@ const LiveMatchTracker = ({
                 onClose={() => setIsReplaceTeamOpen(false)}
                 teams={teams}
                 waitingTeams={waitingTeams}
-                onConfirm={(teamKey, waitingIdx) => { onReplaceTeam(teamKey, waitingIdx); setShowFabMenu(false); }}
+                onConfirm={(teamKey, waitingIdx) => { onReplaceTeam(teamKey, waitingIdx); }}
                 t={t}
             />
 
@@ -435,11 +427,12 @@ const LiveMatchTracker = ({
             />
 
             <PlayerActionModal
-                isOpen={!!playerForAction}
+                isOpen={!!playerForAction?.player}
                 onClose={() => onPlayerAction(null, null)}
                 player={playerForAction?.player}
                 onStat={(stat) => onSelectAssister(null, stat)}
                 onGoal={onGoal}
+                onSwap={onInitiateTeamSwap ? () => onInitiateTeamSwap(playerForAction.player, playerForAction.teamKey) : undefined}
                 onSubstitute={() => {
                     if (onInitiateSubstitution && playerForAction?.player) {
                         onInitiateSubstitution(playerForAction.player);
@@ -465,91 +458,27 @@ const LiveMatchTracker = ({
                 t={t}
             />
 
-            <div className="space-y-3 sm:space-y-5">
-                {/* Cronômetro e Placar */}
-                <div className="text-center bg-black/50 border border-gray-800 p-3 sm:p-4 rounded-2xl space-y-3 sm:space-y-4">
-                    <div>
-                        <h2 className="text-5xl sm:text-6xl font-mono tracking-tighter text-white">{formatTime(timeLeft)}</h2>
-                        <div className="flex justify-center items-center gap-1.5 sm:gap-2 mt-2 sm:mt-3 flex-wrap">
-                            <button
-                                onClick={onTogglePause}
-                                className={`p-2.5 sm:p-3 rounded-full transition-all duration-200 active:scale-95 active:brightness-125 ${
-                                    isPaused
-                                        ? 'bg-yellow-400 text-black shadow-[0_0_20px_rgba(251,191,36,0.45)] hover:bg-yellow-300'
-                                        : 'bg-gray-800 text-white border border-gray-700 hover:bg-gray-700'
-                                }`}
-                            >
-                                {isPaused ? <LucidePlay className="h-5 w-5" /> : <LucidePause className="h-5 w-5" />}
-                            </button>
-                            <button
-                                onClick={() => setShowConfirm(true)}
-                                className="py-2 px-3 rounded-xl bg-blue-700 hover:bg-blue-600 text-white text-xs font-semibold flex items-center gap-1.5 active:scale-95 active:brightness-125 transition-all"
-                            >
-                                <LucidePlus className="h-4 w-4" /> {t('Acrescimo')}
-                            </button>
-                            <button
-                                onClick={() => setIsTimerAdjustOpen(true)}
-                                className="py-2 px-3 rounded-xl bg-gray-800 border border-gray-700 hover:bg-gray-700 text-white text-xs font-semibold flex items-center gap-1.5 active:scale-95 active:brightness-110 transition-all"
-                            >
-                                <LucideTimer className="h-4 w-4" /> {t('Tempo')}
-                            </button>
-                            <button
-                                onClick={onUndo}
-                                disabled={history.length === 0}
-                                className="py-2 px-3 rounded-xl bg-gray-800 border border-gray-700 hover:bg-gray-700 text-white text-xs font-semibold flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 active:brightness-110 transition-all"
-                            >
-                                <LucideUndo className="h-4 w-4" /> {t('Desfazer')}
-                            </button>
-                        </div>
+            <div className="rdp-live space-y-4">
+                <section className="rdp-live-scoreboard">
+                    <div className="rdp-live-top"><span className={isPaused ? "rdp-live-status paused" : "rdp-live-status"}><i/>{isPaused ? 'PAUSADA' : 'AO VIVO'}</span><button onClick={() => setIsNotesOpen(true)} aria-label="Anotações"><LucideFileText size={19}/></button></div>
+                    <div className="rdp-live-score">
+                        <div className="rdp-live-club a"><span>A</span><strong>Time A</strong></div>
+                        <div className="rdp-live-result"><strong>{score.teamA}<em>:</em>{score.teamB}</strong><button className="rdp-live-time" onClick={() => setIsTimerAdjustOpen(true)} aria-label="Ajustar cronômetro">{formatTime(timeLeft)} <LucideTimer size={15}/></button></div>
+                        <div className="rdp-live-club b"><span>B</span><strong>Time B</strong></div>
                     </div>
-                    <h2 className="text-4xl sm:text-5xl font-black tracking-tighter">
-                        <span className="text-white">{score.teamA}</span>
-                        <span className="text-yellow-400 mx-3 sm:mx-4">{t('VS')}</span>
-                        <span className="text-white">{score.teamB}</span>
-                    </h2>
-                </div>
-
-                {/* Campo Interativo */}
-                <div
-                    className="relative mx-auto h-44 sm:h-64 w-full max-w-3xl cursor-pointer select-none overflow-hidden rounded-[20px] sm:rounded-[28px] border border-gray-700/60 bg-[#0d1f0e] shadow-lg transition-transform hover:scale-[1.01] active:scale-[0.99]"
-                    role="button"
-                    tabIndex={0}
-                    onClick={handleOpenPlayerPicker}
-                    onKeyDown={(event) => {
-                        if (event.key === 'Enter' || event.key === ' ') {
-                            event.preventDefault();
-                            handleOpenPlayerPicker();
-                        }
-                    }}
-                >
-                    <div className="pointer-events-none absolute inset-0 flex">
-                        {fieldStripes.map((_, index) => (
-                            <span
-                                key={`field-stripe-${index}`}
-                                className={`flex-1 ${index % 2 === 0 ? 'bg-[#134820]/50' : 'bg-[#0d3116]'}`}
-                            />
-                        ))}
+                    <div className="rdp-live-controls">
+                        <button onClick={onTogglePause} className="rdp-live-primary">{isPaused ? <LucidePlay size={19}/> : <LucidePause size={19}/>} {isPaused ? 'Retomar' : 'Pausar'}</button>
+                        <button onClick={()=>setShowConfirm(true)}><LucidePlus size={18}/> 1 min</button>
+                        <button onClick={onUndo} disabled={!history.length}><LucideUndo size={18}/> Desfazer</button>
                     </div>
-                    <div className="pointer-events-none absolute inset-2 rounded-[22px] border border-white/12" />
-                    <div className="pointer-events-none absolute inset-y-2 left-1/2 w-px -translate-x-1/2 bg-white/20" />
-                    <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                        <div className="h-36 w-36 rounded-full border border-white/15" />
-                        <div className="h-2 w-2 rounded-full bg-white/60" />
+                </section>
+                <section className="rdp-live-lineups">
+                    <header><div><h3>Em campo</h3><p>Toque no jogador para registrar uma ação.</p></div><button onClick={handleOpenPlayerPicker} aria-label="Selecionar jogador"><LucidePlus size={22}/></button></header>
+                    <div className="rdp-live-pitch">
+                        {['teamA','teamB'].map((key,index)=><div className={'rdp-live-team '+(index?'b':'a')} key={key}><h4>Time {index?'B':'A'}</h4>{(teams?.[key]||[]).filter(Boolean).map(player=><button key={player.id} onClick={()=>onPlayerAction(player,key)} className="rdp-live-player"><span className="rdp-live-avatar">{player.photoURL?<img src={player.photoURL} alt="" loading="lazy"/>:(player.name||'?').split(/\s+/).slice(0,2).map(n=>n[0]).join('')}</span><span className="rdp-live-player-name"><strong>{player.name}</strong><small>{player.position||'Jogador'}</small></span>{playerStats?.[player.id]?.goals>0&&<span className="rdp-live-goals"><LucideGoal size={13}/>{playerStats[player.id].goals}</span>}</button>)}</div>)}
                     </div>
-                    <div className="pointer-events-none absolute inset-y-10 left-4 w-24 rounded-r-[22px] border border-white/15" />
-                    <div className="pointer-events-none absolute inset-y-18 left-8 w-12 rounded-r-[18px] border border-white/10" />
-                    <div className="pointer-events-none absolute inset-y-10 right-4 w-24 rounded-l-[22px] border border-white/15" />
-                    <div className="pointer-events-none absolute inset-y-18 right-8 w-12 rounded-l-[18px] border border-white/10" />
-                    <div
-                        className="pointer-events-none absolute top-1/2 left-1/2 h-5 w-5 rounded-full border border-white/50 bg-gradient-to-br from-white via-gray-200 to-gray-500 shadow-[0_4px_8px_rgba(0,0,0,0.4)]"
-                        style={{ animation: 'interactive-field-ball 3.4s ease-in-out infinite' }}
-                    />
-                    <div className="absolute inset-0 flex flex-col items-center justify-center text-center text-white/80">
-                        <span className="text-[10px] uppercase tracking-[0.45em] text-yellow-400/80">{t('Campo Interativo')}</span>
-                        <span className="mt-1 text-xs font-semibold rounded-full bg-black/40 px-3 py-1">{t('Toque para registrar um evento')}</span>
-                    </div>
-                </div>
-
+                </section>
+                {!disableFab && <div className="rdp-live-tools"><button onClick={openBench}><LucideArrowLeftRight size={19}/>Reservas</button><button onClick={openQueue}><LucideTimer size={19}/>Fila ({waitingTeams.length})</button><button onClick={()=>setIsReplaceTeamOpen(true)}><LucideRefreshCw size={19}/>Trocar time</button><button onClick={openCreatePlayer}><LucidePlus size={19}/>Jogador</button></div>}
                 {/* Timeline de Eventos */}
                 <div className="rounded-2xl border border-gray-800 bg-black/60 p-3 sm:p-5">
                     <div className="flex items-center justify-between">
@@ -614,60 +543,7 @@ const LiveMatchTracker = ({
                     </p>
                 </button>
 
-                {/* Botões de Ação */}
-                <div className="flex items-center justify-center gap-3">
-                    <button
-                        onClick={handleEndMatchClick}
-                        disabled={isEnding}
-                        className="flex-1 sm:flex-none bg-red-700 hover:bg-red-600 disabled:bg-red-900/50 disabled:cursor-not-allowed text-white font-bold py-3 px-4 sm:px-8 rounded-xl text-sm sm:text-base active:scale-95 active:brightness-110 transition-all"
-                    >
-                        {isEnding ? t('Encerrando...') : t('Encerrar Partida')}
-                    </button>
-
-                    {!disableFab && (
-                        <div className="relative">
-                            <button
-                                onClick={() => setShowFabMenu((v) => !v)}
-                                className={`rounded-xl h-12 px-4 min-w-[3rem] flex items-center justify-center text-2xl font-bold shadow-lg transition-all active:scale-95 ${
-                                    showFabMenu
-                                        ? 'bg-yellow-400 text-black shadow-[0_0_20px_rgba(251,191,36,0.4)]'
-                                        : 'bg-gray-800 text-yellow-400 border border-gray-700 hover:bg-gray-700'
-                                }`}
-                                aria-label="Abrir menu"
-                            >
-                                {showFabMenu ? '×' : '+'}
-                            </button>
-                            {showFabMenu && (
-                                <div className="absolute bottom-14 right-0 flex flex-col items-end gap-2">
-                                    <button
-                                        onClick={() => { openCreatePlayer(); setShowFabMenu(false); }}
-                                        className="rounded-xl bg-blue-700 hover:bg-blue-600 text-white text-xs font-semibold px-4 py-2.5 shadow active:scale-95 active:brightness-110 transition-all whitespace-nowrap"
-                                    >
-                                        {t('Adicionar Novo Jogador')}
-                                    </button>
-                                    <button
-                                        onClick={() => { setIsReplaceTeamOpen(true); setShowFabMenu(false); }}
-                                        className="rounded-xl bg-gray-800 border border-yellow-500/40 hover:border-yellow-400 hover:bg-gray-700 text-yellow-300 text-xs font-semibold px-4 py-2.5 shadow active:scale-95 active:brightness-110 transition-all whitespace-nowrap flex items-center gap-2"
-                                    >
-                                        <LucideRefreshCw className="h-3.5 w-3.5" /> {t('Substituir Time')}
-                                    </button>
-                                    <button
-                                        onClick={() => { openQueue(); setShowFabMenu(false); }}
-                                        className="rounded-xl bg-gray-800 border border-gray-700 hover:bg-gray-700 text-white text-xs font-semibold px-4 py-2.5 shadow active:scale-95 active:brightness-110 transition-all whitespace-nowrap"
-                                    >
-                                        {t('Lista de espera')}
-                                    </button>
-                                    <button
-                                        onClick={() => { openBench(); setShowFabMenu(false); }}
-                                        className="rounded-xl bg-gray-800 border border-gray-700 hover:bg-gray-700 text-white text-xs font-semibold px-4 py-2.5 shadow active:scale-95 active:brightness-110 transition-all whitespace-nowrap"
-                                    >
-                                        {t('Reservas')}
-                                    </button>
-                                </div>
-                            )}
-                        </div>
-                    )}
-                </div>
+                <button className="rdp-live-finish" disabled={isEnding} onClick={()=>setShowFinish(true)}>{isEnding?'Encerrando...':'Encerrar partida'}</button>
             </div>
 
             <PlayerPickerModal
