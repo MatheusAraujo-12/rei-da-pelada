@@ -6,7 +6,7 @@ import {
     LucideFileText, LucideX, LucideTimer, LucideRefreshCw,
 } from 'lucide-react';
 import ConfirmationModal from '../../components/ConfirmationModal';
-import PlayerActionModal from './PlayerActionModal';
+import PlayerActionModal, {MatchPlayerAvatar} from './PlayerActionModal';
 import AssistSelectorModal from './AssistSelectorModal';
 
 const PlayerPickerModal = ({ isOpen, onClose, teams, onSelect, t }) => {
@@ -23,9 +23,9 @@ const PlayerPickerModal = ({ isOpen, onClose, teams, onSelect, t }) => {
                         <button
                             key={`${teamKey}-${player.id}`}
                             onClick={() => onSelect(player, teamKey)}
-                            className="w-full rounded-lg border border-yellow-500/30 bg-gray-800/60 px-3 py-2 text-left text-sm font-semibold text-white hover:border-yellow-400 hover:bg-gray-700/70 active:scale-95 active:brightness-110 transition-all"
+                            className="rdp-selection-row"
                         >
-                            {player.name}
+                            <MatchPlayerAvatar player={player}/><span><strong>{player.name}</strong><small>{player.position || 'Jogador'}</small></span>
                         </button>
                     ))}
                 </div>
@@ -36,13 +36,13 @@ const PlayerPickerModal = ({ isOpen, onClose, teams, onSelect, t }) => {
     );
 
     return (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/85 p-4">
-            <div className="w-full max-w-xl rounded-2xl border border-yellow-500/30 bg-[#111111] p-6 shadow-2xl">
+        <div className="rdp-dialog-overlay rdp-dialog-sheet fixed inset-0 z-[60] flex items-center justify-center bg-black/85 p-4" role="dialog" aria-modal="true" aria-label="Selecionar jogador">
+            <div className="rdp-dialog rdp-dialog-legacy w-full max-w-xl rounded-2xl border border-yellow-500/30 bg-[#111111] p-6 shadow-2xl">
                 <div className="mb-4 flex items-center justify-between">
                     <h2 className="text-lg font-bold text-white">{t('Selecionar jogador')}</h2>
-                    <button
+                    <button aria-label="Fechar janela" 
                         onClick={onClose}
-                        className="rounded-full border border-gray-600 p-2 text-gray-300 hover:text-white hover:border-gray-400 active:scale-95 transition-all"
+                        className="rdp-dialog-close rounded-full border border-gray-600 p-2 text-gray-300 hover:text-white hover:border-gray-400 active:scale-95 transition-all"
                     >
                         <LucideX className="h-4 w-4" />
                     </button>
@@ -59,16 +59,16 @@ const PlayerPickerModal = ({ isOpen, onClose, teams, onSelect, t }) => {
 const NotesModal = ({ isOpen, notes, onChange, onClose, t }) => {
     if (!isOpen) return null;
     return (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/85 p-4">
-            <div className="w-full max-w-lg rounded-2xl border border-yellow-500/30 bg-[#111111] p-6 shadow-2xl">
+        <div className="rdp-dialog-overlay rdp-dialog-sheet fixed inset-0 z-[60] flex items-center justify-center bg-black/85 p-4" role="dialog" aria-modal="true" aria-label="Anotações da partida">
+            <div className="rdp-dialog rdp-dialog-legacy w-full max-w-lg rounded-2xl border border-yellow-500/30 bg-[#111111] p-6 shadow-2xl">
                 <div className="mb-4 flex items-center justify-between">
                     <div className="flex items-center gap-2">
                         <LucideFileText className="h-5 w-5 text-yellow-400" />
                         <h2 className="text-lg font-bold text-white">{t('Anotações da Partida')}</h2>
                     </div>
-                    <button
+                    <button aria-label="Fechar janela" 
                         onClick={onClose}
-                        className="rounded-full border border-gray-600 p-2 text-gray-300 hover:text-white hover:border-gray-400 active:scale-95 transition-all"
+                        className="rdp-dialog-close rounded-full border border-gray-600 p-2 text-gray-300 hover:text-white hover:border-gray-400 active:scale-95 transition-all"
                     >
                         <LucideX className="h-4 w-4" />
                     </button>
@@ -100,14 +100,14 @@ const TimerAdjustModal = ({ isOpen, onClose, onConfirm, t }) => {
         if (totalSecs > 0) { onConfirm(totalSecs); onClose(); }
     };
     return (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/85 p-4">
-            <div className="w-full max-w-xs rounded-2xl border border-yellow-500/30 bg-[#111111] p-6 shadow-2xl">
+        <div className="rdp-dialog-overlay rdp-dialog-sheet fixed inset-0 z-[70] flex items-center justify-center bg-black/85 p-4" role="dialog" aria-modal="true" aria-label="Ajustar cronômetro">
+            <div className="rdp-dialog rdp-dialog-legacy w-full max-w-xs rounded-2xl border border-yellow-500/30 bg-[#111111] p-6 shadow-2xl">
                 <div className="mb-4 flex items-center justify-between">
                     <div className="flex items-center gap-2">
                         <LucideTimer className="h-5 w-5 text-yellow-400" />
                         <h2 className="text-base font-bold text-white">{t('Ajustar Cronômetro')}</h2>
                     </div>
-                    <button onClick={onClose} className="rounded-full border border-gray-600 p-1.5 text-gray-400 hover:text-white hover:border-gray-400 active:scale-95 transition-all">
+                    <button aria-label="Fechar janela"  onClick={onClose} className="rdp-dialog-close rounded-full border border-gray-600 p-1.5 text-gray-400 hover:text-white hover:border-gray-400 active:scale-95 transition-all">
                         <LucideX className="h-4 w-4" />
                     </button>
                 </div>
@@ -150,14 +150,14 @@ const ReplaceTeamModal = ({ isOpen, onClose, teams, waitingTeams, onConfirm, t }
     };
 
     return (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/85 p-4">
-            <div className="w-full max-w-sm rounded-2xl border border-yellow-500/30 bg-[#111111] p-6 shadow-2xl">
+        <div className="rdp-dialog-overlay rdp-dialog-sheet fixed inset-0 z-[70] flex items-center justify-center bg-black/85 p-4" role="dialog" aria-modal="true" aria-label="Substituir time">
+            <div className="rdp-dialog rdp-dialog-legacy w-full max-w-sm rounded-2xl border border-yellow-500/30 bg-[#111111] p-6 shadow-2xl">
                 <div className="mb-4 flex items-center justify-between">
                     <div className="flex items-center gap-2">
                         <LucideRefreshCw className="h-5 w-5 text-yellow-400" />
                         <h2 className="text-base font-bold text-white">{t('Substituir Time')}</h2>
                     </div>
-                    <button onClick={onClose} className="rounded-full border border-gray-600 p-1.5 text-gray-400 hover:text-white hover:border-gray-400 active:scale-95 transition-all">
+                    <button aria-label="Fechar janela"  onClick={onClose} className="rdp-dialog-close rounded-full border border-gray-600 p-1.5 text-gray-400 hover:text-white hover:border-gray-400 active:scale-95 transition-all">
                         <LucideX className="h-4 w-4" />
                     </button>
                 </div>
@@ -427,7 +427,7 @@ const LiveMatchTracker = ({
             />
 
             <PlayerActionModal
-                isOpen={!!playerForAction?.player}
+                isOpen={!!playerForAction?.player && !isAssistModalOpen}
                 onClose={() => onPlayerAction(null, null)}
                 player={playerForAction?.player}
                 onStat={(stat) => onSelectAssister(null, stat)}

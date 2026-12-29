@@ -1,3 +1,4 @@
+import {showAppAlert} from '../../components/AppNoticeHost';
 import React, { useEffect, useMemo, useState } from 'react';
 import { LucideAward, LucideClipboard, LucideImagePlus, LucideLoader2, LucideShield, LucideUser } from 'lucide-react';
 
@@ -37,7 +38,7 @@ const GroupDashboard = ({ user, groupId, isAdmin, onCrestUpdated, t }) => {
     const handleCopyId = () => {
         if (!groupId) return;
         navigator.clipboard.writeText(groupId).then(() => {
-            alert(t('ID do grupo copiado!'));
+            showAppAlert(t('ID do grupo copiado!'));
         }).catch((error) => {
             console.error(t('Falha ao copiar ID:'), error);
         });
@@ -108,12 +109,12 @@ const GroupDashboard = ({ user, groupId, isAdmin, onCrestUpdated, t }) => {
             });
 
             if (result?.unauthorized) {
-                alert(t('Apenas o dono do grupo pode gerenciar administradores.'));
+                showAppAlert(t('Apenas o dono do grupo pode gerenciar administradores.'));
                 return;
             }
         } catch (error) {
             console.error('Erro ao atualizar admins:', error);
-            alert(t('Falha ao atualizar administradores.'));
+            showAppAlert(t('Falha ao atualizar administradores.'));
         }
     };
 
@@ -130,7 +131,7 @@ const GroupDashboard = ({ user, groupId, isAdmin, onCrestUpdated, t }) => {
     const crestUrl = groupData.crestURL || '';
 
     return (
-        <div className="rdp-panel max-w-4xl mx-auto p-4 sm:p-7 text-white">
+        <div className="rdp-legacy-page max-w-4xl mx-auto p-4 sm:p-7 text-white">
             <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(251,191,36,0.05),transparent_55%)]" />
             <div className="relative space-y-8">
                 <div className="flex flex-col sm:flex-row sm:items-center gap-6">

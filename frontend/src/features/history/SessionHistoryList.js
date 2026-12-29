@@ -89,7 +89,7 @@ const SessionHistoryList = ({ sessions, onSelectSession, onDeleteSession, isAdmi
                     )}
                     <button 
                         onClick={() => onSelectSession(session)}
-                        className="flex-grow text-left bg-gray-800 p-4 rounded-lg border border-gray-700 hover:border-yellow-500 transition-all"
+                        className="rdp-history-card flex-grow text-left hover:border-yellow-500 transition-all"
                     >
                         <p className="font-bold text-xl text-white">
                             {sessionTitle(session)} · {sessionDateLabel(session)}

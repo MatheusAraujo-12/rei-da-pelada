@@ -8,10 +8,10 @@ const QueuePanel = ({
     if (!isOpen) return null;
 
     return (
-        <div className="fixed left-3 right-3 sm:right-auto sm:w-96 top-20 bottom-24 z-[60] rounded-2xl border border-yellow-500/30 bg-[#111111]/95 p-4 overflow-hidden shadow-2xl">
+        <div className="rdp-side-panel fixed left-3 right-3 sm:right-auto sm:w-96 top-20 bottom-24 z-[60] rounded-2xl border border-yellow-500/30 bg-[#111111]/95 p-4 overflow-hidden shadow-2xl">
             <div className="flex items-center justify-between mb-3">
                 <h3 className="text-sm font-bold text-yellow-300">Times na fila</h3>
-                <button onClick={onClose} aria-label="Fechar fila" className="text-slate-300 hover:text-white active:scale-95 transition-all">X</button>
+                <button onClick={onClose} aria-label="Fechar fila" className="rdp-dialog-close">×</button>
             </div>
             <div className="mb-3">
                 <span className="text-xs text-slate-300">Próximo:</span>

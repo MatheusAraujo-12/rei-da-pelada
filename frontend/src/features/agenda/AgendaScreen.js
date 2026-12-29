@@ -1,3 +1,4 @@
+import ConfirmationModal from '../../components/ConfirmationModal';
 import React, {useEffect,useMemo,useState} from 'react';
 import {LucideCalendar,LucideMapPin,LucideUsers,LucideCheckCircle,LucideClock,LucideShare2,LucidePlus,LucideEdit} from 'lucide-react';
 import {buildAttendance,getDraftPlayerIds,validateEvent} from './agendaModel';
@@ -14,6 +15,7 @@ const Avatar=({player})=><span className="w-10 h-10 rounded-full overflow-hidden
 
 export default function AgendaScreen({groupId,userId,groupName,players=[],isAdmin,onStartMatch,onManageSession,evaluation,groupSettings}){
     const [events,setEvents]=useState([]);
+    const [cancelEventId,setCancelEventId]=useState(null);
     const [priority,setPriority]=useState({});
     useEffect(()=>{if(groupSettings!==undefined){setPriority(groupSettings||{});return;}setPriority({});if(groupId)return subscribeGroup(groupId,setPriority,()=>setPriority({}));},[groupId,groupSettings]);
     const [rows,setRows]=useState([]);
@@ -71,7 +73,7 @@ export default function AgendaScreen({groupId,userId,groupName,players=[],isAdmi
         {isAdmin&&active&&<button type="button" aria-label={'Check-in '+profiles.get(row.playerId)?.name} aria-pressed={Boolean(row.checkedInAt)} disabled={busy} onClick={()=>updateAttendance(row.playerId,'confirmed',!row.checkedInAt)} className={row.checkedInAt?'rounded-lg bg-emerald-950 text-emerald-300 p-2':'rounded-lg border border-gray-700 text-gray-300 p-2'}><LucideCheckCircle size={23}/></button>}
     </div>;
     return <section className="rdp-agenda text-white space-y-4">
-        <header className="rdp-page-heading"><div><h2>Agenda</h2><p>{groupName||'Seu grupo'}</p></div>{isAdmin&&<button onClick={()=>openForm()} className={primary+' flex items-center gap-2'}><LucidePlus size={18}/> Marcar pelada</button>}</header>
+        <ConfirmationModal isOpen={Boolean(cancelEventId)} title="Desmarcar pelada?" message="Confirma o cancelamento desta pelada?" onClose={()=>setCancelEventId(null)} onConfirm={()=>{const id=cancelEventId;setCancelEventId(null);if(id)void act(()=>api.cancelEvent({groupId,eventId:id}),'Pelada cancelada.');}} t={value=>value}/><header className="rdp-page-heading"><div><h2>Agenda</h2><p>{groupName||'Seu grupo'}</p></div>{isAdmin&&<button onClick={()=>openForm()} className={primary+' flex items-center gap-2'}><LucidePlus size={18}/> Marcar pelada</button>}</header>
         {evaluation}
         {error&&<div role="alert" className="rounded-xl bg-rose-950 border border-rose-700 text-rose-200 p-3 text-sm">{error}</div>}
         {notice&&<div role="status" className="rounded-xl bg-emerald-950 text-emerald-200 p-3 text-sm">{notice}</div>}
@@ -87,7 +89,7 @@ export default function AgendaScreen({groupId,userId,groupName,players=[],isAdmi
                 <div className="rdp-event-progress" role="progressbar" aria-label="Vagas preenchidas" aria-valuemin={0} aria-valuemax={event.capacity} aria-valuenow={attendance.confirmed.length}><div style={{width:(attendance.confirmed.length/event.capacity*100)+'%'}}/></div>
                 <div className="rdp-event-score relative grid grid-cols-3 text-center"><div className="rdp-event-score-cell p-3"><p className="text-2xl font-black tabular-nums">{attendance.confirmed.length}<span className="text-sm text-gray-400">/{event.capacity}</span></p><p className="text-xs text-gray-300">Confirmados</p></div><div className="rdp-event-score-cell p-3"><p className="text-2xl font-black tabular-nums">{attendance.waiting.length}</p><p className="text-xs text-gray-300">Espera</p></div><div className="rdp-event-score-cell p-3"><p className="text-2xl font-black tabular-nums">{checkedIn}</p><p className="text-xs text-gray-300">Check-in</p></div></div>
                 {active&&profiles.has(userId)&&<div className="relative flex gap-2"><button disabled={busy||Boolean(own?.checkedInAt)} aria-pressed={own?.status==='confirmed'} onClick={()=>updateAttendance(userId,'confirmed')} className={primary+' flex-1'}>{own?.status==='confirmed'?'Presença confirmada':'Confirmar presença'}</button><button disabled={busy||Boolean(own?.checkedInAt)} aria-pressed={own?.status==='declined'} onClick={()=>updateAttendance(userId,'declined')} className={secondary+' flex-1'}>Não vou</button></div>}
-                {isAdmin&&active&&<div className="relative flex gap-2"><button className={secondary+' flex-1 flex justify-center items-center gap-2'} onClick={()=>openForm(event)}><LucideEdit size={16}/> Alterar</button><button disabled={busy} className={secondary+' flex-1 text-rose-300'} onClick={()=>{if(window.confirm('Desmarcar esta pelada?'))void act(()=>api.cancelEvent({groupId,eventId:event.id}),'Pelada cancelada.');}}>Desmarcar</button></div>}
+                {isAdmin&&active&&<div className="relative flex gap-2"><button className={secondary+' flex-1 flex justify-center items-center gap-2'} onClick={()=>openForm(event)}><LucideEdit size={16}/> Alterar</button><button disabled={busy} className={secondary+' flex-1 text-rose-300'} onClick={()=>setCancelEventId(event.id)}>Desmarcar</button></div>}
                 {isAdmin&&event.status==='completed'&&event.sessionId&&onManageSession&&<button type="button" className={primary+' w-full'} disabled={busy} onClick={()=>act(()=>onManageSession(event.sessionId))}>Administrar pelada encerrada</button>}
             </article>
             {isAdmin&&active&&<div className="space-y-2"><button disabled={busy} onClick={prepare} className={primary+' w-full'}>{hasResumableSession(groupId)?'Retomar noite em andamento':'Preparar escalação e sortear times'}</button><p className="text-xs text-gray-400 text-center">Quem chegou tem prioridade no sorteio. Confirmações excedentes permanecem na espera.</p></div>}

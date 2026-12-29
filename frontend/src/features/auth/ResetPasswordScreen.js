@@ -102,7 +102,7 @@ const ResetPasswordScreen = ({ t }) => {
 
     return (
         <div className="app-bg flex items-center justify-center min-h-[100dvh] p-4">
-            <div className="w-full max-w-md bg-gray-900/60 rounded-2xl p-8 border border-gray-700 text-white shadow-xl">
+            <div className="rdp-legacy-page w-full max-w-md p-5 sm:p-8 text-white">
                 <h1 className="text-2xl font-bold text-yellow-400 mb-4 text-center">{t('Redefinir senha')}</h1>
                 {renderContent()}
             </div>

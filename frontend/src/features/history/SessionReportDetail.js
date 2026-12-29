@@ -1,3 +1,4 @@
+import {showAppAlert} from '../../components/AppNoticeHost';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import * as authApi from '../../services/api/authApi';
 import * as sessionApi from '../../services/api/sessionApi';
@@ -478,7 +479,7 @@ const SessionReportDetail = ({ session, onBack, isAdmin = false, onEditMatch, pl
       }
 
       const printWin = window.open('', '_blank');
-      if (!printWin) { alert('Bloqueador de pop-up ativo. Permita pop-ups para imprimir.'); return; }
+      if (!printWin) { showAppAlert('Bloqueador de pop-up ativo. Permita pop-ups para imprimir.'); return; }
       printWin.document.open();
       printWin.document.write(htmlParts.join(''));
       printWin.document.close();
@@ -486,7 +487,7 @@ const SessionReportDetail = ({ session, onBack, isAdmin = false, onEditMatch, pl
       setTimeout(() => { try { printWin.print(); } catch {} }, 300);
     } catch (e) {
       console.error('Falha ao imprimir relatório da sessão:', e);
-      alert('Não foi possível gerar o relatório da sessão.');
+      showAppAlert('Não foi possível gerar o relatório da sessão.');
     }
   };
 
@@ -510,16 +511,16 @@ const SessionReportDetail = ({ session, onBack, isAdmin = false, onEditMatch, pl
   const handleSubmitVoting = async ({ ratings, mvpId }) => {
     try {
       if (isVotingDeadlinePassed) {
-        alert('O prazo de 24 horas para votar foi encerrado.');
+        showAppAlert('O prazo de 24 horas para votar foi encerrado.');
         setIsVotingOpen(false);
         return;
       }
       const uid = authApi.getAuthenticatedUserUid();
       if (!participants.some(p=>p.id===uid)) throw new Error('Somente participantes podem votar.');
-      if (!uid) { alert('É necessário estar autenticado para votar.'); return; }
-      if (!session?.groupId || !session?.id) { alert('Sessão inválida para votação.'); return; }
+      if (!uid) { showAppAlert('É necessário estar autenticado para votar.'); return; }
+      if (!session?.groupId || !session?.id) { showAppAlert('Sessão inválida para votação.'); return; }
       if (hasCurrentUserVoted) {
-        alert('Voce ja votou nesta sessao.');
+        showAppAlert('Voce ja votou nesta sessao.');
         setIsVotingOpen(false);
         return;
       }
@@ -531,7 +532,7 @@ const SessionReportDetail = ({ session, onBack, isAdmin = false, onEditMatch, pl
         mvpId,
       });
       if (result?.alreadyExists) {
-        alert('Voce ja votou nesta sessao.');
+        showAppAlert('Voce ja votou nesta sessao.');
         setIsVotingOpen(false);
         return;
       }
@@ -544,7 +545,7 @@ const SessionReportDetail = ({ session, onBack, isAdmin = false, onEditMatch, pl
       }
 
       setIsVotingOpen(false);
-      alert('Voto enviado!');
+      showAppAlert('Voto enviado!');
     } catch (e) {
       console.error('Erro ao salvar voto:', e);
       throw e;
@@ -553,15 +554,15 @@ const SessionReportDetail = ({ session, onBack, isAdmin = false, onEditMatch, pl
   
   const handleOpenVoting = () => {
     if (isVotingDeadlinePassed) {
-      alert('O prazo de 24 horas para votar foi encerrado.');
+      showAppAlert('O prazo de 24 horas para votar foi encerrado.');
       return;
     }
     if (!currentUserUid) {
-      alert('É necessário estar autenticado para votar.');
+      showAppAlert('É necessário estar autenticado para votar.');
       return;
     }
     if (hasCurrentUserVoted) {
-      alert('Voce ja votou nesta sessao.');
+      showAppAlert('Voce ja votou nesta sessao.');
       return;
     }
     setIsVotingOpen(true);
@@ -571,7 +572,7 @@ const SessionReportDetail = ({ session, onBack, isAdmin = false, onEditMatch, pl
     try {
       const images = await generateReportImages({ returnDataUrl: true });
       if (!images?.combined) {
-        alert('Nao ha dados para compartilhar.');
+        showAppAlert('Nao ha dados para compartilhar.');
         return;
       }
 
@@ -582,13 +583,13 @@ const SessionReportDetail = ({ session, onBack, isAdmin = false, onEditMatch, pl
       });
 
       if (method === 'download') {
-        alert('A imagem do relatorio foi baixada. Anexe-a manualmente no WhatsApp.');
+        showAppAlert('A imagem do relatorio foi baixada. Anexe-a manualmente no WhatsApp.');
       }
     } catch (e) {
       const isUserCancel = /cancel/i.test(e?.message || '');
       if (!isUserCancel) {
         console.error('Falha ao compartilhar:', e);
-        alert(`Nao foi possivel compartilhar: ${e?.message || 'erro desconhecido'}`);
+        showAppAlert(`Nao foi possivel compartilhar: ${e?.message || 'erro desconhecido'}`);
       }
     }
   };
@@ -820,7 +821,7 @@ const SessionReportDetail = ({ session, onBack, isAdmin = false, onEditMatch, pl
       return data;
     } catch (e) {
       console.error('Falha ao gerar imagens:', e);
-      alert('Nao foi possivel gerar as imagens do relatorio.');
+      showAppAlert('Nao foi possivel gerar as imagens do relatorio.');
       return {};
     }
   };
@@ -877,7 +878,7 @@ const SessionReportDetail = ({ session, onBack, isAdmin = false, onEditMatch, pl
         <div className="text-center text-gray-300">Carregando estatisticas...</div>
       ) : (
         <div className="grid gap-6 xl:grid-cols-2">
-          <section className="relative overflow-hidden rounded-xl border border-gray-600 bg-gray-800/60 p-5 space-y-4">
+          <section className="rdp-legacy-page relative overflow-hidden p-4 sm:p-5 space-y-4">
             <span className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-yellow-400 to-transparent" />
             <h3 className="text-3xl font-bold text-white text-center">Estatisticas da partida</h3>
             {calculatedStats.length === 0 ? (
@@ -922,7 +923,7 @@ const SessionReportDetail = ({ session, onBack, isAdmin = false, onEditMatch, pl
             )}
           </section>
 
-          <section className="relative overflow-hidden rounded-xl border border-gray-600 bg-gray-800/60 p-5 space-y-4">
+          <section className="rdp-legacy-page relative overflow-hidden p-4 sm:p-5 space-y-4">
             <span className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-yellow-400 to-transparent" />
             <h3 className="text-3xl font-bold text-white text-center">Notas dos jogadores</h3>
             <div className="text-center text-base text-gray-300 space-y-1">

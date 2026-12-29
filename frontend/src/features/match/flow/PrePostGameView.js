@@ -45,7 +45,7 @@ const PrePostGameView = ({
         </div>
     ));
     return (
-        <div className="text-center bg-gray-900/50 rounded-2xl p-4 sm:p-8">
+        <div className="rdp-prepost text-center rounded-2xl p-4 sm:p-8">
             <h2 className="text-2xl sm:text-3xl font-bold text-yellow-400 mb-2">
                 {isEditModeActive ? 'Modo de Edição' : (step === 'post_game' ? 'Fim da Partida' : 'Próxima Partida')}
             </h2>
@@ -62,7 +62,7 @@ const PrePostGameView = ({
                     </button>
                 </div>
             )}
-            <div className="flex justify-center gap-4 mb-6">
+            <div className="rdp-match-management flex flex-wrap justify-center gap-2 mb-6">
                 {onCreatePlayer && (
                     <button
                         onClick={onCreatePlayer}
@@ -95,11 +95,11 @@ const PrePostGameView = ({
                     </button>
                 )}
             </div>
-            <div className="flex flex-col md:flex-row gap-4 mb-6 justify-center items-start">
+            <div className="rdp-prepost-teams mb-6">
                 {renderTeamCard(teamA, 0)}
-                <div className="flex items-center justify-center h-full text-2xl font-bold text-yellow-400 p-4">VS</div>
+                <div className="rdp-versus">VS</div>
                 {teamB.length > 0 ? renderTeamCard(teamB, 1) : (
-                    <div className="bg-gray-800 p-4 rounded-lg w-full min-w-[280px] flex items-center justify-center">
+                    <div className="rdp-team-card flex items-center justify-center">
                         <h3 className="text-yellow-400 font-bold text-xl">Sem desafiantes</h3>
                     </div>
                 )}

@@ -39,8 +39,8 @@ export default function EditMatchModal({isOpen, onClose, match, players = [], on
         catch { setError(t('Não foi possível salvar. Confira a conexão e tente novamente.')); }
         finally { setSaving(false); }
     };
-    return <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-2 sm:p-4" role="dialog" aria-modal="true" aria-label="Editar estatísticas da partida">
-        <div className="flex max-h-[94dvh] w-full max-w-2xl flex-col rounded-2xl border border-yellow-400/30 bg-gray-900 text-white overflow-hidden shadow-2xl">
+    return <div className="rdp-dialog-overlay rdp-dialog-sheet fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-2 sm:p-4" role="dialog" aria-modal="true" aria-label="Editar estatísticas da partida">
+            <div className="rdp-dialog rdp-dialog-legacy flex max-h-[94dvh] w-full max-w-2xl flex-col rounded-2xl border border-yellow-400/30 bg-gray-900 text-white overflow-hidden shadow-2xl">
             <header className="flex items-center justify-between px-4 py-3 border-b border-gray-700"><div><h2 className="text-lg sm:text-xl font-black text-yellow-300">{t('Editar partida')}</h2><p className="text-xs text-gray-400">{roster.length} {t('participantes')}</p></div><button disabled={saving} aria-label="Fechar edição" onClick={onClose} className="rounded-full p-2 text-gray-300 hover:bg-gray-700"><LucideX size={22}/></button></header>
             <div className="overflow-y-auto min-h-0 p-3 sm:p-5 space-y-4">
                 <section className="rounded-xl bg-black/40 border border-gray-700 p-3">

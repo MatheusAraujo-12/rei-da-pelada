@@ -37,7 +37,7 @@ const MatchHistory = ({ matches = [], onEditMatch, onDeleteMatch }) => {
     };
 
     return (
-        <div className="bg-gray-900/50 rounded-2xl p-4 sm:p-6 border border-gray-700">
+        <div className="rdp-legacy-page p-4 sm:p-6 max-w-4xl mx-auto">
             <h2 className="text-2xl font-bold text-yellow-400 mb-6 text-center">Histórico de Partidas Individuais</h2>
             {matches.length === 0 && (
                 <div className="text-center text-gray-400 py-6">Nenhuma partida registrada.</div>
@@ -72,7 +72,7 @@ const MatchHistory = ({ matches = [], onEditMatch, onDeleteMatch }) => {
                     const winner = scoreA > scoreB ? 'Time A' : (scoreB > scoreA ? 'Time B' : 'Empate');
 
                     return (
-                        <div key={match.id} className="bg-gray-800 p-4 rounded-lg flex flex-col sm:flex-row justify-between items-center gap-4">
+                        <div key={match.id} className="rdp-history-card flex flex-col sm:flex-row justify-between items-center gap-4">
                             <div className="text-center sm:text-left">
                                 <p className="text-sm text-gray-400">{match.date ? new Date((match.date.seconds || 0) * 1000).toLocaleString('pt-BR') : '-'}</p>
                                 <p className="text-xl font-bold text-white">

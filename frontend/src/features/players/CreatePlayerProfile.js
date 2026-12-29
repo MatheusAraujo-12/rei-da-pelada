@@ -1,3 +1,4 @@
+import {showAppAlert} from '../../components/AppNoticeHost';
 import React, { useState } from 'react';
 import { LucideCamera } from 'lucide-react';
 
@@ -38,13 +39,13 @@ const CreatePlayerProfile = ({ user, onSave, t }) => {
 
             onSave(playerData, imageFile);
         } else {
-            alert(t("Por favor, preencha nome, idade e posição."));
+            showAppAlert(t("Por favor, preencha nome, idade e posição."));
         }
     };
 
     return (
         <div className="flex items-center justify-center min-h-screen">
-            <div className="w-full max-w-md bg-gray-900/50 rounded-2xl p-8 border border-gray-700 space-y-6">
+            <div className="rdp-legacy-page w-full max-w-md p-5 sm:p-8 space-y-6">
                 <h2 className="text-3xl font-bold text-yellow-400 text-center">{t('Crie seu Perfil de Jogador')}</h2>
 
                 <div className="flex justify-center">

@@ -1,3 +1,4 @@
+import {showAppAlert} from '../components/AppNoticeHost';
 import { buildResultsPerPlayer } from '../features/matches/utils/matchTransformers';
 import { APP_VIEWS } from '../app/views';
 import * as authApi from '../services/api/authApi';
@@ -95,11 +96,11 @@ export const useAppActions = ({ state, setters, t }) => {
             // insert them into a night already in progress. Make that explicit so the
             // user doesn't assume the player is now available for the current match.
             if (result?.scope === 'group' && result?.mode === 'create') {
-                alert(t('Jogador criado! Se há uma pelada em andamento, use o botão "Adicionar Jogador" na tela da partida para incluí-lo agora.'));
+                showAppAlert(t('Jogador criado! Se há uma pelada em andamento, use o botão "Adicionar Jogador" na tela da partida para incluí-lo agora.'));
             }
         } catch (error) {
             console.error('Erro ao salvar jogador:', error);
-            alert(t('Falha ao salvar o jogador. Verifique sua conexão e tente novamente.'));
+            showAppAlert(t('Falha ao salvar o jogador. Verifique sua conexão e tente novamente.'));
         } finally {
             setters.setIsPlayerModalOpen(false);
         }
@@ -197,7 +198,7 @@ export const useAppActions = ({ state, setters, t }) => {
             });
         } catch (error) {
             console.error('Erro ao sair do grupo:', error);
-            alert(t('Não foi possível sair do grupo.'));
+            showAppAlert(t('Não foi possível sair do grupo.'));
         } finally {
             setters.setGroupToLeave(null);
         }
@@ -231,10 +232,10 @@ export const useAppActions = ({ state, setters, t }) => {
                 playerId: playerToReview.id,
                 newSkills,
             });
-            alert(t('Avaliação salva com sucesso!'));
+            showAppAlert(t('Avaliação salva com sucesso!'));
         } catch (error) {
             console.error('Erro ao salvar avaliação:', error);
-            alert(t('Falha ao salvar avaliação.'));
+            showAppAlert(t('Falha ao salvar avaliação.'));
         } finally {
             setters.setPeerReviewPlayer(null);
         }
@@ -260,7 +261,7 @@ export const useAppActions = ({ state, setters, t }) => {
     };
     const handleSessionEnd = async (sessionData) => {
         if (!state.activeGroupId) {
-            alert(t('Nenhum grupo ativo para salvar a sessão.'));
+            showAppAlert(t('Nenhum grupo ativo para salvar a sessão.'));
             return;
         }
 

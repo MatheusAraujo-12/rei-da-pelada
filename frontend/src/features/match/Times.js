@@ -89,11 +89,11 @@ export default function Times({
 
   return (
     <div className="flex flex-col md:flex-row gap-6">
-      <div className="w-full md:w-1/3 border border-gray-700 rounded-lg p-4 bg-gray-800/20">
+      <div className="rdp-team-card w-full md:w-1/3">
         <h3 className="font-semibold text-white mb-3">{t('Jogadores Disponíveis')} ({availablePlayers.length})</h3>
         <div className="space-y-2 max-h-96 overflow-y-auto">
           {availablePlayers.map(p => (
-            <div key={p.id} className="text-white p-2 bg-gray-800 rounded">{p.name}</div>
+            <div key={p.id} className="rdp-team-player text-white">{p.name}</div>
           ))}
         </div>
       </div>

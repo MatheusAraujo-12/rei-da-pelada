@@ -1,43 +1,12 @@
 import React from 'react';
-import { LucideArrowLeftRight, LucideX } from 'lucide-react';
+import { LucideX, LucideArrowLeftRight, LucideChevronRight } from 'lucide-react';
+import { MatchPlayerAvatar } from '../../match/PlayerActionModal';
 
-const TeamSwapModal = ({
-    isOpen,
-    onClose,
-    playerToSwap,
-    availableTargets = [],
-    onConfirm,
-    t,
-}) => {
-    if (!isOpen) return null;
-
-    return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
-            <div className="w-full max-w-sm rounded-2xl border border-yellow-500/30 bg-gray-900 p-6 text-white shadow-2xl">
-                <div className="mb-6 flex items-center justify-between">
-                    <h2 className="text-2xl font-bold text-yellow-400">{t('Trocar entre times')} {playerToSwap?.player?.name}</h2>
-                    <button onClick={onClose} className="rounded-full p-2 transition-colors hover:bg-gray-700 active:scale-95">
-                        <LucideX className="h-6 w-6" />
-                    </button>
-                </div>
-                <h3 className="mb-4 text-lg font-semibold text-gray-400">{t('Escolha quem vai trocar de lugar:')}</h3>
-                <div className="max-h-64 space-y-3 overflow-y-auto">
-                    {availableTargets.length > 0 ? availableTargets.map((targetPlayer) => (
-                        <button
-                            key={targetPlayer.id}
-                            onClick={() => onConfirm(playerToSwap?.player, targetPlayer)}
-                            className="flex w-full items-center gap-3 rounded-lg bg-gray-800 p-3 text-left transition-colors hover:bg-gray-700 active:scale-95"
-                        >
-                            <LucideArrowLeftRight className="h-5 w-5 text-yellow-400" />
-                            <span className="font-semibold">{targetPlayer.name}</span>
-                        </button>
-                    )) : (
-                        <p className="py-4 text-center text-gray-500">{t('Nao ha jogadores disponiveis para troca entre times.')}</p>
-                    )}
-                </div>
-            </div>
-        </div>
-    );
+const TeamSwapModal = ({isOpen,onClose,playerToSwap,availableTargets=[],onConfirm,t})=>{
+    if(!isOpen)return null;
+    return <div className="rdp-dialog-overlay rdp-dialog-sheet fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label="Trocar jogadores de time"><div className="rdp-dialog rdp-action-dialog">
+        <header className="rdp-action-header"><span className="rdp-dialog-emblem"><LucideArrowLeftRight size={25}/></span><div className="rdp-action-header-text"><small>Troca entre times</small><h2>{playerToSwap?.player?.name}</h2></div><button type="button" onClick={onClose} aria-label="Fechar troca de time" className="rdp-dialog-close"><LucideX size={22}/></button></header>
+        <div className="rdp-action-body rdp-selection-list"><h3>{t('Escolha quem vai trocar de lugar:')}</h3>{availableTargets.length ? availableTargets.map(player=><button type="button" key={player.id} onClick={()=>onConfirm(playerToSwap?.player,player)} className="rdp-selection-row"><MatchPlayerAvatar player={player}/><span><strong>{player.name}</strong><small>{player.position || 'Jogador'}</small></span><LucideChevronRight size={18}/></button>):<p className="rdp-empty">{t('Nao ha jogadores disponiveis para troca entre times.')}</p>}</div>
+    </div></div>;
 };
-
 export default TeamSwapModal;

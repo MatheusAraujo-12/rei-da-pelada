@@ -52,7 +52,7 @@ const MatchConfigView = ({
     t = (s) => s,
 }) => {
     return (
-        <div className="rdp-panel p-4 sm:p-6 max-w-4xl mx-auto">
+        <div className="rdp-legacy-page p-4 sm:p-6 max-w-4xl mx-auto">
             <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight mb-5">Configurar Noite de Futebol</h2>
             <fieldset className="border border-[#34423a] p-3 sm:p-4 rounded-xl mb-5">
                 <legend className="px-2 text-yellow-400 font-semibold">Parâmetros da Partida</legend>

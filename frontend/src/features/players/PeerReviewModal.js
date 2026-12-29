@@ -38,11 +38,11 @@ const PeerReviewModal = ({ isOpen, player, onClose, onSave, t }) => {
     };
 
     return (
-        <div className="fixed inset-0 bg-black bg-opacity-80 flex justify-center items-center z-50 p-4">
-            <div className="bg-gradient-to-br from-gray-900 to-black rounded-2xl shadow-2xl p-6 w-full max-w-md max-h-full overflow-y-auto text-white border border-yellow-500/30">
+        <div className="rdp-dialog-overlay rdp-dialog-sheet fixed inset-0 bg-black bg-opacity-80 flex justify-center items-center z-50 p-4" role="dialog" aria-modal="true" aria-label="Avaliar jogador">
+            <div className="rdp-dialog rdp-dialog-legacy bg-gradient-to-br from-gray-900 to-black rounded-2xl shadow-2xl p-6 w-full max-w-md max-h-full overflow-y-auto text-white border border-yellow-500/30">
                 <div className="flex justify-between items-center mb-6">
                     <h2 className="text-2xl font-bold text-yellow-400">{t('Avaliar')} {player.name}</h2>
-                    <button onClick={onClose} className="p-2 rounded-full hover:bg-gray-700 transition-colors active:scale-95"><LucideX className="w-6 h-6" /></button>
+                    <button aria-label="Fechar janela"  onClick={onClose} className="rdp-dialog-close p-2 rounded-full hover:bg-gray-700 transition-colors active:scale-95"><LucideX className="w-6 h-6" /></button>
                 </div>
                 <div className="space-y-4">
                     {Object.entries(skills).map(([skill, value]) => (

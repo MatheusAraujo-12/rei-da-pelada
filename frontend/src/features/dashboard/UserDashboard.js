@@ -14,7 +14,7 @@ const UserDashboard = ({ playerProfile, groups = [], activeGroupId, onEnterGroup
         <>
             <div className="relative">
             <div className="relative space-y-5 max-w-4xl mx-auto">
-                <div className="relative overflow-hidden rounded-2xl border border-gray-700 bg-[#141e19] p-6 sm:p-8 text-white ">
+                <div className="rdp-legacy-page relative overflow-hidden p-5 sm:p-8 text-white">
                     <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(251,191,36,0.06),transparent_55%)]" />
                     <div className="relative flex flex-col sm:flex-row items-center sm:items-start justify-between gap-6">
                         <div className="flex items-center gap-5">
@@ -44,7 +44,7 @@ const UserDashboard = ({ playerProfile, groups = [], activeGroupId, onEnterGroup
                     </div>
                 </div>
 
-                <div className="relative overflow-hidden rounded-2xl border border-gray-700 bg-[#141e19] p-6 sm:p-8 text-white ">
+                <div className="rdp-legacy-page relative overflow-hidden p-5 sm:p-8 text-white">
                     <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(251,191,36,0.04),transparent_55%)]" />
                     <div className="relative space-y-6">
                         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">

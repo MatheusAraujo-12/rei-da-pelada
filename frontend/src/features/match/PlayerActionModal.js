@@ -1,51 +1,45 @@
 import React from 'react';
-import { LucideX, LucideGoal, LucideHandshake, LucideMove, LucideShield, LucideReplace, LucideFrown, LucideHand, LucideFlag } from 'lucide-react';
+import { LucideX, LucideGoal, LucideHandshake, LucideMove, LucideShield, LucideReplace, LucideFrown, LucideHand, LucideFlag, LucideArrowLeftRight, LucideChevronRight } from 'lucide-react';
+
+const initials = name => (name || '?').trim().split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase();
+export const MatchPlayerAvatar = ({player}) => <span className="rdp-action-avatar">{initials(player?.name)}{player?.photoURL || player?.avatarURL ? <img src={player.photoURL || player.avatarURL} alt="" onError={e=>{e.currentTarget.style.display='none';}}/> : null}</span>;
 
 const PlayerActionModal = ({ isOpen, onClose, player, onStat, onSubstitute, onSwap, onGoal, t }) => {
     if (!isOpen || !player) return null;
-
-    const actions = [
-        { label: t('Gol'), icon: LucideGoal, action: onGoal, color: 'bg-green-600 hover:bg-green-500' },
-        { label: t('Gol Contra'), icon: LucideGoal, action: () => onStat('ownGoals'), color: 'bg-red-700 hover:bg-red-600' },
-        { label: t('Assistencia'), icon: LucideHandshake, action: () => onStat('assists'), color: 'bg-blue-600 hover:bg-blue-500' },
-        { label: t('Drible'), icon: LucideMove, action: () => onStat('dribbles'), color: 'bg-amber-500 hover:bg-amber-400' },
-        { label: t('Desarme'), icon: LucideShield, action: () => onStat('tackles'), color: 'bg-orange-600 hover:bg-orange-500' },
-        { label: t('Falha'), icon: LucideFrown, action: () => onStat('failures'), color: 'bg-red-800 hover:bg-red-700' },
-        { label: t('Cartão amarelo'), icon: LucideFlag, action: () => onStat('yellowCards'), color: 'bg-yellow-600 hover:bg-yellow-500' },
-        { label: t('Cartão vermelho'), icon: LucideFlag, action: () => onStat('redCards'), color: 'bg-red-700 hover:bg-red-600' },
-        { label: t('Substituir'), icon: LucideReplace, action: onSubstitute, color: 'bg-gray-600 hover:bg-gray-500' }
+    const groups = [
+        { title: 'Lances da partida', actions: [
+            { label:t('Gol'), icon:LucideGoal, action:onGoal, tone:'goal' },
+            { label:t('Assistencia')==='Assistencia'?'Assistência':t('Assistencia'), icon:LucideHandshake, action:()=>onStat('assists'), tone:'play' },
+            { label:t('Desarme'), icon:LucideShield, action:()=>onStat('tackles'), tone:'play' },
+            { label:t('Drible'), icon:LucideMove, action:()=>onStat('dribbles'), tone:'play' },
+            ...(player.position === 'Goleiro' ? [{label:t('Defesa'), icon:LucideHand, action:()=>onStat('saves'), tone:'play'}] : [])
+        ] },
+        { title: 'Ocorrências', actions: [
+            { label:t('Gol Contra'), icon:LucideGoal, action:()=>onStat('ownGoals'), tone:'risk' },
+            { label:t('Falha'), icon:LucideFrown, action:()=>onStat('failures'), tone:'risk' },
+            { label:t('Cartão amarelo'), icon:LucideFlag, action:()=>onStat('yellowCards'), tone:'warning' },
+            { label:t('Cartão vermelho'), icon:LucideFlag, action:()=>onStat('redCards'), tone:'risk' },
+        ] },
+        { title: 'Equipe', actions: [
+            { label:t('Substituir'), icon:LucideReplace, action:onSubstitute, tone:'team' },
+            ...(onSwap ? [{label:'Trocar de time', icon:LucideArrowLeftRight, action:onSwap, tone:'team'}] : [])
+        ] }
     ];
-
-    if (onSwap) actions.push({label:'Trocar de time',icon:LucideReplace,action:onSwap,color:'bg-gray-600 hover:bg-gray-500'});
-    if (player.position === 'Goleiro') {
-        actions.unshift({ label: t('Defesa'), icon: LucideHand, action: () => onStat('saves'), color: 'bg-blue-700 hover:bg-blue-600' });
-    }
-
-    return (
-        <div className="fixed inset-0 bg-black bg-opacity-80 flex justify-center items-center z-50 p-4">
-            <div className="bg-gray-900 rounded-2xl shadow-2xl p-6 w-full max-w-sm max-h-[90dvh] overflow-y-auto text-white border border-yellow-400/30">
-                <div className="flex justify-between items-center mb-6">
-                    <h2 className="text-2xl font-bold text-yellow-400">{player.name}</h2>
-                    <button onClick={onClose} aria-label="Fechar ações" className="p-2 rounded-full hover:bg-gray-700 transition-colors"><LucideX className="w-6 h-6" /></button>
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                    {actions.map(action => (
-                        <button 
-                            key={action.label}
-                            onClick={() => {
-                                action.action();
-                                // Fechamento do modal eh tratado pelo componente pai (para fluxo de multi-modais)
-                            }}
-                            className={`flex flex-row gap-2 items-center justify-start p-3 min-h-[56px] rounded-xl text-white text-sm font-semibold ${action.color} transition-transform transform hover:scale-105`}
-                        >
-                            <action.icon className="w-5 h-5 shrink-0" />
-                            {action.label}
-                        </button>
-                    ))}
-                </div>
-            </div>
+    return <div className="rdp-dialog-overlay rdp-dialog-sheet fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={'Registrar evento de '+player.name}>
+        <div className="rdp-dialog rdp-action-dialog">
+            <header className="rdp-action-header">
+                <MatchPlayerAvatar player={player}/>
+                <div className="rdp-action-header-text"><small>Registrar evento</small><h2>{player.name}</h2><p>{player.detailedPosition || player.position || 'Jogador'}</p></div>
+                <button type="button" onClick={onClose} aria-label="Fechar ações" className="rdp-dialog-close"><LucideX size={22}/></button>
+            </header>
+            <div className="rdp-action-body">{groups.map(group=><section key={group.title}>
+                <h3>{group.title}</h3>
+                <div className="rdp-action-grid">{group.actions.map(({label,icon:Icon,action,tone})=><button type="button" key={label} data-tone={tone} onClick={action} className="rdp-event-action">
+                    <span className="rdp-event-action-icon"><Icon size={22} strokeWidth={2.1}/></span><span>{label}</span><LucideChevronRight className="rdp-event-action-chevron" size={15}/>
+                </button>)}</div>
+            </section>)}</div>
         </div>
-    );
+    </div>;
 };
 
 export default PlayerActionModal;

@@ -30,7 +30,7 @@ const ReservePanel = ({
     };
 
     return (
-        <div className="fixed right-3 left-3 sm:left-auto sm:w-96 top-20 bottom-24 z-[60] rounded-2xl border border-yellow-500/30 bg-[#111111]/95 p-4 overflow-hidden shadow-2xl">
+        <div className="rdp-side-panel fixed right-3 left-3 sm:left-auto sm:w-96 top-20 bottom-24 z-[60] rounded-2xl border border-yellow-500/30 bg-[#111111]/95 p-4 overflow-hidden shadow-2xl">
             <div className="flex items-center justify-between mb-3">
                 <h3 className="text-sm font-bold text-yellow-300">{title}</h3>
                 <button onClick={onClose} className="text-slate-300 hover:text-white">✕</button>

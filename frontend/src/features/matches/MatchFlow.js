@@ -1,3 +1,4 @@
+import {showAppAlert} from '../../components/AppNoticeHost';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { LucideX } from 'lucide-react';
 import * as matchApi from '../../services/api/matchApi';
@@ -122,7 +123,7 @@ const MatchFlow = ({ players, groupId, currentUserId, onMatchEnd, onSessionEnd, 
     const handleProceedToSetup = () => {
         const available = Array.from(selectedPlayerIds).map(id => players.find(p => p.id === id)).filter(Boolean);
         if (available.length < 2) {
-            alert(`Você precisa de pelo menos 2 jogadores selecionados.`);
+            showAppAlert(`Você precisa de pelo menos 2 jogadores selecionados.`);
             return;
         }
         const totalTeams = Math.max(2, Number(numberOfTeams) || 2);
@@ -150,7 +151,7 @@ const MatchFlow = ({ players, groupId, currentUserId, onMatchEnd, onSessionEnd, 
 
     const handleConfirmManualTeams = () => {
         if (allTeams.slice(0, numberOfTeams).some(team => team.length === 0)) {
-            alert("Todos os times precisam ter pelo menos um jogador.");
+            showAppAlert("Todos os times precisam ter pelo menos um jogador.");
             return;
         }
         const available = Array.from(selectedPlayerIds).map(id => players.find(p => p.id === id)).filter(Boolean);
@@ -195,7 +196,7 @@ const MatchFlow = ({ players, groupId, currentUserId, onMatchEnd, onSessionEnd, 
 
     const finishSessionSetup = (finalTeams, availablePlayers) => {
         if (finalTeams.length < 2) {
-            alert("Não foi possível formar pelo menos 2 times completos.");
+            showAppAlert("Não foi possível formar pelo menos 2 times completos.");
             return;
         }
         const preparedMatch = buildTeamsForMatch({
@@ -233,7 +234,7 @@ const MatchFlow = ({ players, groupId, currentUserId, onMatchEnd, onSessionEnd, 
             formation[benchIndex] = [...(formation[benchIndex] || []), ...preferred];
         }
         if (formation.slice(0, numberOfTeams).some(team => !team.length)) {
-            alert('A escalação precisa manter pelo menos um jogador por time. Revise os reservas.');
+            showAppAlert('A escalação precisa manter pelo menos um jogador por time. Revise os reservas.');
             return;
         }
         setAllTeams(formation);
@@ -446,7 +447,7 @@ const MatchFlow = ({ players, groupId, currentUserId, onMatchEnd, onSessionEnd, 
             if (!saved?.id) throw new Error('Noite não confirmada.');
         } catch (error) {
             console.error('Falha ao encerrar noite de pelada:', error);
-            alert('Não foi possível salvar a noite. Os dados continuam disponíveis para tentar novamente.');
+            showAppAlert('Não foi possível salvar a noite. Os dados continuam disponíveis para tentar novamente.');
             endingMatchRef.current = false;
             return;
         }
@@ -514,14 +515,14 @@ const MatchFlow = ({ players, groupId, currentUserId, onMatchEnd, onSessionEnd, 
         const fixedTeamOptions = getFixedTeamOptions({ allTeams, numberOfTeams });
         const teamLabel = fixedTeamOptions.find((option) => option.index === teamIndex)?.label || `Time ${teamLetter}`;
         return (
-            <div className="bg-gray-800 p-4 rounded-lg w-full min-w-[280px]">
-                <h3 className="text-yellow-400 font-bold text-xl mb-3">{teamLabel}</h3>
+            <div className="rdp-team-card">
+                <h3 className="rdp-team-card-title"><span>{teamLetter}</span>{teamLabel}<small>{team.filter(Boolean).length}</small></h3>
                 <ul className="space-y-2">
                     {team.filter(p => p).map(p => {
                         const avatar = p.photoURL || p.avatarURL || null;
                         const initials = p.name ? p.name.split(' ').map(s => s[0]).join('').slice(0, 2).toUpperCase() : '?';
                         return (
-                            <li key={p.id} className="bg-gray-900 p-2 rounded flex justify-between items-center text-white">
+                            <li key={p.id} className="rdp-team-player flex justify-between items-center gap-2">
                                 <div className="flex items-center gap-2 min-w-0">
                                     <div className="h-8 w-8 rounded-full overflow-hidden bg-gray-700 flex items-center justify-center text-xs font-bold">
                                         {avatar ? (

@@ -86,11 +86,11 @@ const LatePlayerModal = ({
     };
 
     return (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 p-4">
-            <div className="w-full max-w-2xl rounded-2xl border border-yellow-500/30 bg-[#111111]/95 p-6 shadow-2xl">
+        <div className="rdp-dialog-overlay rdp-dialog-sheet fixed inset-0 z-[70] flex items-center justify-center bg-black/80 p-4" role="dialog" aria-modal="true" aria-label="Adicionar jogador em andamento">
+            <div className="rdp-dialog rdp-dialog-legacy w-full max-w-2xl rounded-2xl border border-yellow-500/30 bg-[#111111]/95 p-6 shadow-2xl">
                 <div className="mb-4 flex items-center justify-between">
                     <h2 className="text-xl font-bold text-white">{t('Adicionar jogador em andamento')}</h2>
-                    <button onClick={onClose} className="rounded-full border border-slate-600 px-3 py-1 text-slate-300 hover:text-white active:scale-95 transition-all">X</button>
+                    <button aria-label="Fechar janela"  onClick={onClose} className="rdp-dialog-close rounded-full border border-slate-600 px-3 py-1 text-slate-300 hover:text-white active:scale-95 transition-all">X</button>
                 </div>
 
                 <div className="mb-5">

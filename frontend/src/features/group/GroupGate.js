@@ -153,7 +153,7 @@ const GroupGate = ({ user, playerProfile, onGroupAssociated, onBackToDashboard, 
 
     return (
         <div className="flex min-h-[60vh] items-center justify-center px-4">
-            <div className="relative w-full max-w-md overflow-hidden rounded-2xl border border-gray-700 bg-[#111111] p-8 text-white shadow-2xl shadow-black/60">
+            <div className="rdp-legacy-page relative w-full max-w-md overflow-hidden p-5 sm:p-8 text-white">
                 {/* Subtle yellow tint overlay */}
                 <div className="pointer-events-none absolute inset-0 rounded-2xl"
                     style={{ background: 'radial-gradient(60% 40% at 50% 0%, rgba(251,191,36,0.06) 0%, transparent 70%)' }} />

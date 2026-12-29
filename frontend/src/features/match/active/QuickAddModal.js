@@ -10,11 +10,11 @@ const QuickAddModal = ({
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4">
-            <div className="w-full max-w-lg rounded-2xl border border-yellow-500/30 bg-[#111111]/95 p-5 shadow-2xl">
+        <div className="rdp-dialog-overlay rdp-dialog-sheet fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-label="Adicionar jogador ao time">
+            <div className="rdp-dialog rdp-dialog-legacy w-full max-w-lg rounded-2xl border border-yellow-500/30 bg-[#111111]/95 p-5 shadow-2xl">
                 <div className="flex items-center justify-between mb-3">
                     <h3 className="text-sm font-bold text-yellow-300">Adicionar jogador ao time</h3>
-                    <button onClick={onClose} className="text-slate-300 hover:text-white">X</button>
+                    <button aria-label="Fechar janela"  onClick={onClose} className="rdp-dialog-close text-slate-300 hover:text-white">X</button>
                 </div>
                 <div className="space-y-2 max-h-80 overflow-y-auto">
                     {benchPlayers.length === 0 ? (

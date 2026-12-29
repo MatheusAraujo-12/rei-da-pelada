@@ -11,7 +11,7 @@ const ManualSetupView = ({
     t = (s) => s,
 }) => {
     return (
-        <div className="bg-gray-900/50 rounded-2xl p-4 sm:p-6 border border-gray-700">
+        <div className="rdp-legacy-page p-4 sm:p-6">
             <h2 className="text-2xl font-bold text-yellow-400 mb-4">Montagem Manual dos Times</h2>
             <Times
                 players={availablePlayersForSetup}

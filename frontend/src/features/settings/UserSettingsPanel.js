@@ -49,8 +49,8 @@ const UserSettingsPanel = ({ isOpen, onClose }) => {
     };
 
     return (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 px-4 py-8">
-            <div className="relative w-full max-w-3xl overflow-hidden rounded-3xl border border-gray-700 bg-[#111111] shadow-[0_30px_80px_rgba(0,0,0,0.6)]">
+        <div className="rdp-dialog-overlay rdp-dialog-sheet fixed inset-0 z-[100] flex items-center justify-center bg-black/70 px-4 py-8" role="dialog" aria-modal="true" aria-label="Configurações">
+            <div className="rdp-dialog rdp-dialog-legacy relative w-full max-w-3xl overflow-hidden rounded-3xl border border-gray-700 bg-[#111111] shadow-[0_30px_80px_rgba(0,0,0,0.6)]">
                 <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(251,191,36,0.06),transparent_60%)]" />
                 <div className="relative p-6 sm:p-8 text-white space-y-8 max-h-[85vh] overflow-y-auto">
                     <div className="flex items-start justify-between gap-4">
