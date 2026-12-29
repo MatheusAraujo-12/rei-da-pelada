@@ -38,3 +38,15 @@ test('não altera senha quando a credencial atual falha',async()=>{
 test('prévia não faz chamadas reais de alteração de senha',async()=>{
   render(<UserSettingsPanel isOpen preview onClose={()=>{}}/>);fireEvent.click(screen.getByRole('button',{name:/Alterar senha/}));fill('SenhaAtual1','NovaSenha2','NovaSenha2');fireEvent.click(screen.getByRole('button',{name:'Alterar senha'}));await waitFor(()=>expect(screen.getByRole('status')).toHaveTextContent('Nenhuma senha real foi alterada.'));expect(api.changePassword).not.toHaveBeenCalled();
 });
+test('configurações abrem como sobreposição fixa, sem ocupar espaço no painel',()=>{
+  const close=vi.fn();
+  const {rerender}=render(<UserSettingsPanel isOpen={false} onClose={close}/>);
+  expect(screen.queryByRole('dialog')).toBeNull();
+  rerender(<UserSettingsPanel isOpen onClose={close}/>);
+  const dialog=screen.getByRole('dialog',{name:'Configurações'});
+  expect(dialog).toHaveClass('rdp-settings-overlay','fixed','inset-0');
+  expect(dialog).not.toHaveClass('rdp-dialog-sheet');
+  expect(dialog).toHaveAttribute('aria-modal','true');
+  fireEvent.click(screen.getByRole('button',{name:'Fechar configurações'}));
+  expect(close).toHaveBeenCalledTimes(1);
+});

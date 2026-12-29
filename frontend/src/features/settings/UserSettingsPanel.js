@@ -60,7 +60,7 @@ const Row=({icon:Icon,title,detail,onClick,children})=>{
 function SettingsDialog({onClose,preview}){
     const [page,setPage]=useState('main'),[busy,setBusy]=useState(false);
     const header=page==='main'?'Configurações':page==='password'?'Alterar senha':legalDocuments[page].title;
-    return <div className="rdp-dialog-overlay rdp-dialog-sheet" role="dialog" aria-modal="true" aria-label={header}>
+    return <div className="rdp-dialog-overlay rdp-settings-overlay fixed inset-0 z-[100]" role="dialog" aria-modal="true" aria-label={header}>
         <div className="rdp-dialog rdp-settings-dialog">
             <header className="rdp-settings-header">{page!=='main'&&<button className="rdp-settings-icon" type="button" aria-label="Voltar às configurações" disabled={busy} onClick={()=>setPage('main')}><LucideArrowLeft size={20}/></button>}<div><h2>{header}</h2>{page==='main'&&<p>Conta e informações do aplicativo</p>}</div><button type="button" className="rdp-settings-icon" aria-label="Fechar configurações" disabled={busy} onClick={onClose}><LucideX size={20}/></button></header>
             <div className="rdp-settings-body">
