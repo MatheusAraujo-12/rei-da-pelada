@@ -2643,3 +2643,13 @@ uiTranslations.push(
  ["Tradução informativa. Consulte a versão original em português.","Informational translation. Refer to the original Portuguese version.","Traducción informativa. Consulta la versión original en portugués."],
  ["Destaques por fundamento • Empates preservados","Skill awards • Ties preserved","Premios por habilidad • Empates conservados"]
 );
+uiTranslations.push(
+ ["Encerrar noite de pelada?","End soccer night?","¿Terminar la jornada de fútbol?"],
+ ["Todas as partidas já realizadas serão salvas na noite. Depois disso não haverá próxima partida nesta noite.","All completed matches will be saved to this session. There will be no next match tonight.","Todos los partidos completados se guardarán en esta jornada. No habrá otro partido en esta jornada."],
+ ["Noite em andamento","Session in progress","Jornada en curso"],
+ ["Último placar","Last score","Último marcador"],
+ ["partida concluída","match completed","partido completado"],
+ ["partidas concluídas","matches completed","partidos completados"],
+ ["Começar primeira partida","Start first match","Comenzar el primer partido"],
+ ["Encerrar noite de pelada","End soccer night","Terminar la jornada de fútbol"]
+);

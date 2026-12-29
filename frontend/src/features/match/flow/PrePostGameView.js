@@ -1,5 +1,6 @@
 import {useTranslation as useUiTranslation} from '../../../utils/useTranslation';
-import React from 'react';
+import React,{useState} from 'react';
+import ConfirmationModal from '../../../components/ConfirmationModal';
 import { LucideEdit, LucideShieldCheck, LucideUndo, LucideFileText } from 'lucide-react';
 
 const PrePostGameView = ({
@@ -29,6 +30,8 @@ const PrePostGameView = ({
     t = (s) => s,
 }) => {
     const {t:tr,language:uiLocale}=useUiTranslation();
+    const [confirmEnd,setConfirmEnd]=useState(false);
+    const lastMatch=matchHistory.at(-1);
 
     const renderWaitingTeams = () => waitingTeamEntries.map(({players, index}, idx) => (
         <div key={index} className="flex flex-col gap-2 items-center">
@@ -49,12 +52,14 @@ const PrePostGameView = ({
     ));
     return (
         <div className="rdp-prepost text-center rounded-2xl p-4 sm:p-8">
+            <ConfirmationModal isOpen={confirmEnd} title="Encerrar noite de pelada?" message="Todas as partidas já realizadas serão salvas na noite. Depois disso não haverá próxima partida nesta noite." onClose={()=>setConfirmEnd(false)} onConfirm={()=>{setConfirmEnd(false);onForceEndSession();}} t={t}/>
             <h2 className="text-2xl sm:text-3xl font-bold text-yellow-400 mb-2">
                 {isEditModeActive ? tr("Modo de Edição") : (step === 'post_game' ? tr("Fim da Partida") : tr("Próxima Partida"))}
             </h2>
             <p className="text-gray-400 mb-6">
                 {isEditModeActive ? tr("Organize os jogadores e os próximos times.") : tr("Visualize os times ou inicie a Próxima partida.")}
             </p>
+            {step==="post_game"&&lastMatch&&<div className="rdp-panel mx-auto mb-5 max-w-md p-4 text-center"><p className="text-sm text-gray-300">{tr("Noite em andamento")}</p><p className="text-xs text-gray-400">{tr("Último placar")}</p><strong className="text-3xl font-black tabular-nums">{lastMatch.score?.teamA??0} : {lastMatch.score?.teamB??0}</strong><p className="text-sm text-gray-300 mt-2">{matchHistory.length} {tr(matchHistory.length===1?"partida concluída":"partidas concluídas")}</p></div>}
             {step === 'pre_game' && (matchHistory || []).length === 0 && (
                 <div className="flex justify-center mb-4">
                     <button
@@ -197,13 +202,13 @@ const PrePostGameView = ({
             <div className="flex flex-col sm:flex-row justify-center gap-4 mt-8 border-t border-gray-700 pt-6">
                 <button
                     onClick={onStartNextMatch}
-                    disabled={!teamB || teamB.length === 0}
+                    disabled={!teamA?.length || !teamB?.length}
                     className="bg-yellow-400 hover:bg-yellow-300 text-black font-bold py-3 px-8 rounded-lg text-lg disabled:bg-gray-600 disabled:text-gray-400 disabled:cursor-not-allowed active:scale-95 transition-all"
-                >{tr("Começar Próxima Partida")}</button>
-                <button
-                    onClick={onForceEndSession}
+                >{step==="pre_game"&&!matchHistory.length?tr("Começar primeira partida"):tr("Começar Próxima Partida")}</button>
+                {matchHistory.length>0&&<button
+                    onClick={()=>setConfirmEnd(true)}
                     className="bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded-lg text-lg active:scale-95 transition-all"
-                >{tr("Encerrar Pelada")}</button>
+                >{tr("Encerrar noite de pelada")}</button>}
             </div>
         </div>
     );

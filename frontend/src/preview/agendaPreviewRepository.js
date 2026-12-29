@@ -9,3 +9,8 @@ export const subscribeAttendance=(groupId,id,cb)=>subscribe(attendanceListeners,
 export const saveEvent=async({groupId,eventId,startsAt,location,capacity})=>{const id=eventId||'demo-'+Date.now(),entry={id,startsAt,location,capacity,status:'scheduled'},list=events.get(groupId)||[];events.set(groupId,eventId?list.map(e=>e.id===id?{...e,...entry}:e):[...list,entry]);emit(eventListeners,groupId,events);};
 export const cancelEvent=async({groupId,eventId})=>{events.set(groupId,(events.get(groupId)||[]).map(e=>e.id===eventId?{...e,status:'cancelled'}:e));emit(eventListeners,groupId,events);};
 export const recordAttendance=async({groupId,eventId,playerId,status,checkIn})=>{const id=groupId+':'+eventId,current=responses.get(id)||[],prior=current.find(r=>r.playerId===playerId)||{},row={...prior,playerId,status,confirmedAt:status==='confirmed'?(prior.confirmedAt||Date.now()):null};if(checkIn!==undefined)row.checkedInAt=checkIn?Date.now():null;responses.set(id,[...current.filter(r=>r.playerId!==playerId),row]);emit(attendanceListeners,id,responses);};
+export const completePreviewEvent=({groupId,eventId,sessionId})=>{
+ if(!eventId)return;
+ events.set(groupId,(events.get(groupId)||[]).map(e=>e.id===eventId?{...e,status:'completed',sessionId}:e));
+ emit(eventListeners,groupId,events);
+};

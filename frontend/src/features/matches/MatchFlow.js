@@ -459,7 +459,7 @@ const MatchFlow = ({ players, groupId, currentUserId, onMatchEnd, onSessionEnd, 
     };
 
     const handleForceEndSession = async () => {
-        if (endingMatchRef.current) return;
+        if (endingMatchRef.current || step!=="post_game" || !matchHistory.length) return;
         endingMatchRef.current = true;
         const sessionData = {
             groupId,
@@ -498,6 +498,9 @@ const MatchFlow = ({ players, groupId, currentUserId, onMatchEnd, onSessionEnd, 
     };
 
     const handleStartNextMatch = () => {
+        if(endingMatchRef.current||!["pre_game","post_game"].includes(step))return;
+        const {teamA,teamB}=getPlayingTeams({allTeams,numberOfTeams,activeTeamIds});
+        if(!teamA.length||!teamB.length)return;
         clearLiveMatchState(groupId);
         setLiveMatchId(createLiveMatchId(groupId));
         setActiveTeamIds([0, 1]);
