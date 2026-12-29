@@ -153,7 +153,9 @@ service cloud.firestore {
     }
 
     match /players/{playerId} {
-      allow read: if isAuthenticated();
+      // Group rosters fetch global profiles by ID; enumeration is unnecessary.
+      allow get: if isAuthenticated();
+      allow list: if false;
       allow create, update: if isOwner(playerId);
       allow delete: if false;
     }
@@ -251,10 +253,10 @@ service cloud.firestore {
         allow read: if isGroupMember(groupId);
         allow create: if isGroupMember(groupId) && (
           isGroupAdmin(groupId) ||
-          isOwner(playerId) ||
-          request.resource.data.createdBy == request.auth.uid
+          isOwner(playerId)
         );
-        allow update: if isGroupAdmin(groupId) || isOwner(playerId);
+        allow update: if isGroupAdmin(groupId) || (isGroupMember(groupId) && isOwner(playerId)
+          && changedOnly(['name','age','position','detailedPosition','preferredFoot','preferredSide','selfOverall','photoURL']));
         allow delete: if isGroupAdmin(groupId);
       }
 

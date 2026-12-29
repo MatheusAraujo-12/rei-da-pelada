@@ -119,7 +119,9 @@ export const joinGroup = async ({ user, playerProfile, groupId }) => {
         groupIds: arrayUnion(groupId),
     }, { merge: true });
 
-    await setDoc(doc(db, `groups/${groupId}/players`, user.uid), playerProfile);
+    // Rejoining must not overwrite a previous group's statistics or admin ratings.
+    const existingPlayerRef=doc(db, `groups/${groupId}/players`, user.uid);
+    if (!(await getDoc(existingPlayerRef)).exists()) await setDoc(existingPlayerRef, playerProfile);
 
     const updatedUserDoc = await getDoc(userDocRef);
     return {

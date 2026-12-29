@@ -10,7 +10,7 @@ if(!emulator||!/^127\.0\.0\.1:\d+$|^localhost:\d+$/.test(emulator)){
 }
 const projectId='demo-rei-da-pelada-rules';
 const {initializeApp,deleteApp}=require('firebase/app');
-const {getFirestore,connectFirestoreEmulator,doc,setDoc,getDoc,serverTimestamp,Timestamp,terminate}=require('firebase/firestore');
+const {getFirestore,connectFirestoreEmulator,doc,setDoc,getDoc,getDocs,collection,serverTimestamp,Timestamp,terminate}=require('firebase/firestore');
 const adminRequire=createRequire(path.resolve(__dirname,'../../backend/functions/package.json'));
 const {initializeApp:initializeAdmin,deleteApp:deleteAdmin}=adminRequire('firebase-admin/app');
 const {getFirestore:getAdmin}=adminRequire('firebase-admin/firestore');
@@ -38,6 +38,12 @@ async function main(){
         await adminDb.doc(`${base}/scheduledEvents/${id}`).set({startsAt,status,capacity:10,location:'Test field'});
     }
     const ana=client('ana'),bia=client('bia'),admin=client('admin'),outsider=client('outsider');
+    await denied(setDoc(doc(ana,`${base}/players/ghost`),{name:'Ghost',createdBy:'ana'}));
+    await denied(setDoc(doc(outsider,`${base}/players/outsider`),{name:'Outsider'}));
+    await denied(setDoc(doc(ana,`${base}/players/ana`),{progression:{matchesPlayed:999}},{merge:true}));
+    await setDoc(doc(ana,`${base}/players/ana`),{name:'Ana'},{merge:true});
+    await setDoc(doc(admin,`${base}/players/guest`),{name:'Guest',createdBy:'admin'});
+    await denied(getDocs(collection(ana,'players')));
     await setDoc(attendance(ana,'open','ana'),confirm);
     await denied(setDoc(attendance(ana,'open','bia'),checkIn()));
     await denied(setDoc(attendance(outsider,'open','bia'),checkIn()));
