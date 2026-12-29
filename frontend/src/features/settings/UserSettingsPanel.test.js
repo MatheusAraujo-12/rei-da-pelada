@@ -13,10 +13,12 @@ test('configurações exibem somente tema oficial, idioma disponível e document
   expect(screen.getByText('Português (Brasil)')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button',{name:/Política de privacidade/}));
   expect(screen.getByRole('heading',{name:'Política de privacidade'})).toBeInTheDocument();
-  expect(screen.getByText(/Minuta para homologação/)).toBeInTheDocument();
+  expect(screen.getByText(/Versão de homologação/)).toBeInTheDocument();
+  expect(screen.getByText(/Matheus Pablo de Melo Araujo/)).toHaveTextContent('naoresponder.reidapelada@gmail.com');
   fireEvent.click(screen.getByRole('button',{name:'Voltar'}));
   fireEvent.click(screen.getByRole('button',{name:/Termos de uso e regras/}));
   expect(screen.getByRole('heading',{name:'Termos de uso e regras'})).toBeInTheDocument();
+  expect(screen.getByText(/Matheus Pablo de Melo Araujo/)).toHaveTextContent('naoresponder.reidapelada@gmail.com');
 });
 test('valida confirmação antes de autenticar',()=>{
   openForm();fill('SenhaAtual1','NovaSenha2','OutraSenha2');fireEvent.click(screen.getByRole('button',{name:'Alterar senha'}));expect(screen.getByRole('alert')).toHaveTextContent('As senhas não coincidem.');expect(api.changePassword).not.toHaveBeenCalled();

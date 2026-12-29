@@ -10,7 +10,7 @@ export const legalDocuments={
       ['6. Armazenamento no dispositivo','O aplicativo pode usar armazenamento local para preferências, recuperação de sessões de jogo e funcionamento do serviço. Não confunda esses registros locais com a exclusão de dados armazenados na conta.'],
       ['7. Seus direitos','Nos termos da LGPD, você pode solicitar informações sobre o tratamento, confirmação e acesso, correção, anonimização, bloqueio ou eliminação de dados tratados irregularmente, portabilidade quando aplicável, informações sobre compartilhamento, revogação de consentimento quando essa for a base utilizada e revisão de decisões automatizadas quando cabível. Você também pode solicitar a exclusão da conta e peticionar à ANPD. A exclusão da conta pode depender de verificação de identidade e não implica apagar automaticamente registros de outras pessoas.'],
       ['8. Crianças e adolescentes','O responsável pelo grupo deve respeitar as regras de proteção de menores de idade. Quando houver tratamento de dados de crianças ou adolescentes, devem ser observados o melhor interesse e os requisitos legais aplicáveis, inclusive autorização quando exigida. Não cadastre ou compartilhe dados de terceiros sem autorização adequada.'],
-      ['9. Responsável e contato','E-mail de contato informado: naoresponder.reidapelada@gmail.com. A identificação do controlador e a confirmação de que esse endereço recebe solicitações de privacidade, suporte e exclusão da conta permanecem pendentes antes da publicação em produção.'],
+      ['9. Responsável e contato','O responsável pelo Rei da Pelada e controlador dos dados pessoais é Matheus Pablo de Melo Araujo. Para informações sobre privacidade, exercício de direitos, suporte ou solicitação de exclusão da conta, entre em contato pelo e-mail naoresponder.reidapelada@gmail.com.'],
       ['10. Atualizações','Esta política poderá ser atualizada para refletir novas funcionalidades ou alterações legais. A versão vigente ficará disponível no aplicativo.']
     ],
   },
@@ -25,8 +25,7 @@ export const legalDocuments={
       ['6. Presença, partidas e cobranças','A confirmação de presença informa sua intenção de participar; a vaga depende das regras e capacidade do grupo. O aplicativo auxilia a organização, mas não realiza a atividade esportiva nem garante a disponibilidade de locais. Cobranças registradas pelo administrador são combinados internos do grupo; o aplicativo não garante pagamentos, reembolsos ou acertos entre participantes.'],
       ['7. Disponibilidade e segurança','Podem ocorrer manutenções, indisponibilidades e correções. Os resultados dependem dos registros informados; confira estatísticas e dados relevantes. O aplicativo poderá adotar medidas proporcionais para impedir abuso e proteger os participantes, respeitando os direitos legais e os meios de contestação. Nenhuma disposição exclui responsabilidades que a legislação não permite afastar.'],
       ['8. Encerramento e alterações','Você pode deixar de utilizar o serviço e solicitar encerramento da conta pelo canal oficial. Alterações relevantes nestes termos serão comunicadas de forma adequada. A legislação brasileira se aplica, resguardados os direitos obrigatórios do consumidor.'],
-      ['9. Contato','E-mail de contato informado: naoresponder.reidapelada@gmail.com. A identificação do responsável pelo serviço e a confirmação do atendimento por esse endereço permanecem pendentes antes da publicação em produção.']
+      ['9. Contato','O responsável pelo Rei da Pelada é Matheus Pablo de Melo Araujo. Para dúvidas, suporte, solicitações ou reclamações relacionadas ao serviço, utilize o e-mail naoresponder.reidapelada@gmail.com.']
     ]
   }
 };
-

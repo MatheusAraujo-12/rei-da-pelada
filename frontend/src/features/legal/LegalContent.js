@@ -4,7 +4,7 @@ import {legalDocuments} from './legalDocuments';
 export function LegalContent({kind}){
   const legal=legalDocuments[kind];
   if(!legal)return null;
-  return <article className="rdp-legal-content"><p className="rdp-legal-draft">Minuta para homologação · 29/12/2026</p>{legal.sections.map(([title,body])=><section key={title}><h3>{title}</h3><p>{body}</p></section>)}</article>;
+  return <article className="rdp-legal-content"><p className="rdp-legal-draft">Versão de homologação · 29/12/2026</p>{legal.sections.map(([title,body])=><section key={title}><h3>{title}</h3><p>{body}</p></section>)}</article>;
 }
 export function LegalDialog({kind,onClose}){
   const legal=legalDocuments[kind];
