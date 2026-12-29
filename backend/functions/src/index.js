@@ -6,6 +6,7 @@ const finishMatch = require('./callable/finishMatch');
 const recalculatePlayerOverall = require('./callable/recalculatePlayerOverall');
 const substitutePlayer = require('./callable/substitutePlayer');
 const swapPlayersBetweenTeams = require('./callable/swapPlayersBetweenTeams');
+const agendaGeo = require('./callable/agendaGeo');
 
 module.exports = {
     addLatePlayer,
@@ -16,4 +17,5 @@ module.exports = {
     recalculatePlayerOverall,
     substitutePlayer,
     swapPlayersBetweenTeams,
+    agendaGeo,
 };

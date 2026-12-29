@@ -28,7 +28,7 @@ const client=uid=>{
 };
 const attendance=(db,event,uid)=>doc(db,`${base}/scheduledEvents/${event}/attendance/${uid}`);
 const confirm={status:'confirmed',confirmedAt:serverTimestamp(),updatedAt:serverTimestamp()};
-const checkIn=()=>({...confirm,checkedInAt:serverTimestamp()});
+const checkIn=()=>({...confirm,checkedInAt:serverTimestamp(),locationVerified:false});
 const denied=promise=>assert.rejects(promise,error=>error.code==='permission-denied');
 async function main(){
     const now=Date.now();
@@ -44,17 +44,22 @@ async function main(){
     await denied(setDoc(attendance(ana,'early','ana'),checkIn()));
     await denied(setDoc(attendance(ana,'closed','ana'),checkIn()));
     await denied(setDoc(attendance(ana,'open','ana'),{checkedInAt:Timestamp.fromMillis(now-100000),updatedAt:serverTimestamp()},{merge:true}));
-    await setDoc(attendance(ana,'open','ana'),{checkedInAt:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true});
+    await denied(setDoc(attendance(ana,'open','ana'),{checkedInAt:serverTimestamp(),updatedAt:serverTimestamp(),locationVerified:true},{merge:true}));
+    await denied(setDoc(attendance(ana,'open','ana'),{checkedInAt:serverTimestamp(),updatedAt:serverTimestamp(),locationVerified:false},{merge:true}));
+    await adminDb.doc(`${base}/scheduledEvents/open/attendance/ana`).update({checkedInAt:new Date(),locationVerified:true,updatedAt:new Date()});
     const first=(await getDoc(attendance(ana,'open','ana'))).data().checkedInAt;
-    await setDoc(attendance(bia,'open','bia'),checkIn());
+    await denied(setDoc(attendance(bia,'open','bia'),checkIn()));
+    await denied(setDoc(attendance(admin,'open','bia'),{...checkIn(),locationVerified:true}));
+    await setDoc(attendance(admin,'open','bia'),checkIn());
     const second=(await getDoc(attendance(bia,'open','bia'))).data().checkedInAt;
     assert(first.toMillis()<=second.toMillis());
     await denied(setDoc(attendance(ana,'open','ana'),{checkedInAt:null,updatedAt:serverTimestamp()},{merge:true}));
     await denied(setDoc(attendance(ana,'open','ana'),{checkedInAt:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true}));
     await denied(setDoc(attendance(ana,'open','ana'),{status:'declined',confirmedAt:null,updatedAt:serverTimestamp(),checkedInAt:null},{merge:true}));
-    await setDoc(attendance(admin,'open','ana'),{checkedInAt:null,updatedAt:serverTimestamp()},{merge:true});
+    await setDoc(attendance(admin,'open','ana'),{checkedInAt:null,locationVerified:false,updatedAt:serverTimestamp()},{merge:true});
     await setDoc(attendance(admin,'early','ana'),checkIn());
-    console.log('PASS: self check-in, server timestamps, time window, group isolation, immutable arrival, admin correction.');
+    assert.equal((await getDoc(attendance(admin,'early','ana'))).data().locationVerified,false);
+    console.log('PASS: reject direct self check-in and forged GPS flags, server timestamps, group isolation, immutable arrival, admin correction outside the check-in window.');
 }
 main().catch(error=>{console.error(error);process.exitCode=1;}).finally(async()=>{
     await Promise.all(clients.map(async({app,db})=>{await terminate(db);await deleteApp(app);}));

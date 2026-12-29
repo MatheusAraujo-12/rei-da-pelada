@@ -30,7 +30,7 @@ const callableOptions = {
     maxInstances: 20,
 };
 
-const createProtectedCallable = (name, handler) => onCall(callableOptions, async (request) => {
+const createProtectedCallable = (name, handler, options = {}) => onCall({...callableOptions,...options}, async (request) => {
     if (!request.auth) {
         throw new HttpsError('unauthenticated', `${name} requires an authenticated user.`);
     }

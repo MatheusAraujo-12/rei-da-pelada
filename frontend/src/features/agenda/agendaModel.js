@@ -1,10 +1,11 @@
 export const attendanceMillis = value => typeof value === 'number' ? value : typeof value?.toMillis === 'function' ? value.toMillis() : value?.seconds != null ? value.seconds * 1000 + (value.nanoseconds||0)/1e6 : Infinity;
 const millis = attendanceMillis;
 export const canSelfCheckIn = (event, now=Date.now()) => event?.status==='scheduled' && now>=event.startsAt-3600000 && now<=event.startsAt+86400000;
-export const validateEvent = ({startsAt,location,capacity}, now=Date.now()) => {
+export const validateEvent = ({startsAt,location,capacity,googlePlaceId}, now=Date.now()) => {
     if (!Number.isFinite(startsAt) || startsAt <= now) return 'Escolha um horário futuro.';
     if (!location?.trim() || location.trim().length > 120) return 'Informe o local (até 120 caracteres).';
     if (!Number.isInteger(capacity) || capacity < 2 || capacity > 200) return 'Informe entre 2 e 200 vagas.';
+    if(typeof googlePlaceId!=='string'||!googlePlaceId.trim())return 'Selecione um local válido no Google Maps antes do check-in.';
     return null;
 };
 export const buildAttendance = (event, rows, validIds, priority={}) => {

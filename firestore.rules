@@ -272,7 +272,7 @@ service cloud.firestore {
       match /scheduledEvents/{eventId} {
         function validEvent() {
           let data = request.resource.data;
-          return data.keys().hasOnly(['startsAt','location','capacity','status','createdBy','createdAt','updatedAt','sessionId'])
+          return data.keys().hasOnly(['startsAt','location','capacity','status','createdBy','createdAt','updatedAt','sessionId','googlePlaceId'])
             && data.startsAt is int && data.startsAt > 0
             && data.location is string && data.location.size() > 0 && data.location.size() <= 120
             && data.capacity is int && data.capacity >= 2 && data.capacity <= 200
@@ -280,22 +280,23 @@ service cloud.firestore {
             && data.updatedAt == request.time;
         }
         allow read: if isGroupMember(groupId);
-        allow create: if isGroupAdmin(groupId) && validEvent()
-          && request.resource.data.createdBy == request.auth.uid
-          && request.resource.data.createdAt == request.time
-          && request.resource.data.status == 'scheduled';
+        // Server callable resolves Google place IDs before saving new/edited events.
+        allow create: if false;
         allow update: if isGroupAdmin(groupId) && validEvent()
           && resource.data.status == 'scheduled'
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['startsAt','location','capacity','status','updatedAt','sessionId']);
+          && request.resource.data.status in ['cancelled','completed']
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt','sessionId']);
         allow delete: if false;
 
         match /attendance/{playerId} {
           function validAttendance() {
             let data = request.resource.data;
-            return data.keys().hasOnly(['status','confirmedAt','checkedInAt','updatedAt'])
+            return data.keys().hasOnly(['status','confirmedAt','checkedInAt','updatedAt','locationVerified'])
               && data.status in ['confirmed','declined'] && data.updatedAt == request.time
               && (data.status == 'confirmed' ? data.confirmedAt is timestamp : data.get('confirmedAt',null) == null)
               && (data.get('checkedInAt',null) == null || (data.checkedInAt is timestamp && data.status == 'confirmed'))
+              && (data.get('locationVerified',false) is bool)
+              && (!data.get('locationVerified',false) || data.get('checkedInAt',null) != null)
               && exists(/databases/$(database)/documents/groups/$(groupId)/players/$(playerId))
               && get(/databases/$(database)/documents/groups/$(groupId)/scheduledEvents/$(eventId)).data.status == 'scheduled';
           }
@@ -308,33 +309,27 @@ service cloud.firestore {
                 ? request.resource.data.confirmedAt == resource.data.confirmedAt
                 : request.resource.data.confirmedAt == request.time);
           }
-          function selfCheckInWindow() {
-            let event = get(/databases/$(database)/documents/groups/$(groupId)/scheduledEvents/$(eventId)).data;
-            return request.time.toMillis() >= event.startsAt - 3600000
-              && request.time.toMillis() <= event.startsAt + 86400000;
-          }
-          function newCheckInIsValid() {
-            return request.resource.data.get('checkedInAt',null) == null
-              || request.resource.data.checkedInAt == request.time;
-          }
-          function checkInUpdateIsValid() {
+          function unchangedArrival() {
             return request.resource.data.get('checkedInAt',null) == resource.data.get('checkedInAt',null)
-              || newCheckInIsValid();
+              && request.resource.data.get('locationVerified',false) == resource.data.get('locationVerified',false);
           }
-          function ownAttendanceUpdate() {
-            let before = resource.data.get('checkedInAt',null);
-            let after = request.resource.data.get('checkedInAt',null);
-            return request.auth.uid == playerId && (
-              (before == null && after == null)
-              || (before == null && after == request.time && selfCheckInWindow())
-              || (before != null && after == before && request.resource.data.status == 'confirmed')
-            );
+          function clearedArrival() {
+            return request.resource.data.get('checkedInAt',null) == null
+              && request.resource.data.get('locationVerified',false) == false;
+          }
+          function manualArrival() {
+            return request.resource.data.get('checkedInAt',null) == request.time
+              && request.resource.data.get('locationVerified',false) == false;
           }
           allow read: if isGroupMember(groupId);
-          allow create: if isGroupMember(groupId) && validAttendance() && validNewConfirmation() && newCheckInIsValid()
-            && (isGroupAdmin(groupId) || (request.auth.uid == playerId && (request.resource.data.get('checkedInAt',null) == null || selfCheckInWindow())));
-          allow update: if isGroupMember(groupId) && validAttendance() && validConfirmationUpdate() && checkInUpdateIsValid()
-            && (isGroupAdmin(groupId) || ownAttendanceUpdate());
+          // Only the callable can mark GPS verification. Admins can record
+          // a manual arrival with the server timestamp, explicitly unverified.
+          allow create: if isGroupMember(groupId) && validAttendance() && validNewConfirmation()
+            && ((isGroupAdmin(groupId) && (clearedArrival() || manualArrival()))
+              || (request.auth.uid == playerId && clearedArrival()));
+          allow update: if isGroupMember(groupId) && validAttendance() && validConfirmationUpdate()
+            && ((isGroupAdmin(groupId) && (unchangedArrival() || clearedArrival() || (resource.data.get('checkedInAt',null)==null && manualArrival())))
+              || (request.auth.uid == playerId && unchangedArrival()));
           allow delete: if false;
         }
       }
