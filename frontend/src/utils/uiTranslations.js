@@ -246,7 +246,7 @@ export const uiTranslations = [
     "Administrar jornada finalizada"
   ],
   [
-    "Retomar noite em andamento",
+    "Retomar pelada em andamento",
     "Resume ongoing matchday",
     "Reanudar jornada en curso"
   ],
@@ -1536,7 +1536,7 @@ export const uiTranslations = [
     "Confirmar equipos e iniciar"
   ],
   [
-    "Configurar Noite de Futebol",
+    "Configurar Pelada",
     "Set up football night",
     "Configurar jornada de fútbol"
   ],
@@ -2644,12 +2644,24 @@ uiTranslations.push(
  ["Destaques por fundamento • Empates preservados","Skill awards • Ties preserved","Premios por habilidad • Empates conservados"]
 );
 uiTranslations.push(
- ["Encerrar noite de pelada?","End soccer night?","¿Terminar la jornada de fútbol?"],
- ["Todas as partidas já realizadas serão salvas na noite. Depois disso não haverá próxima partida nesta noite.","All completed matches will be saved to this session. There will be no next match tonight.","Todos los partidos completados se guardarán en esta jornada. No habrá otro partido en esta jornada."],
- ["Noite em andamento","Session in progress","Jornada en curso"],
+ ["Encerrar Pelada?","End matchday?","¿Terminar la jornada de fútbol?"],
+ ["Todas as partidas já realizadas serão salvas na pelada. Depois disso não haverá próxima partida nesta pelada.","All completed matches will be saved to this session. There will be no next match in this session.","Todos los partidos completados se guardarán en esta jornada. No habrá otro partido en esta jornada."],
+ ["Pelada em andamento","Session in progress","Jornada en curso"],
  ["Último placar","Last score","Último marcador"],
  ["partida concluída","match completed","partido completado"],
  ["partidas concluídas","matches completed","partidos completados"],
  ["Começar primeira partida","Start first match","Comenzar el primer partido"],
- ["Encerrar noite de pelada","End soccer night","Terminar la jornada de fútbol"]
+ ["Encerrar Pelada","End matchday","Terminar la jornada de fútbol"],
+ ["Ordem de chegada","Arrival order","Orden de llegada"],
+ ["Registrar chegadas","Register arrivals","Registrar llegadas"],
+ ["Registrar chegada","Register arrival","Registrar llegada"],
+ ["Chegaram:","Arrived:","Llegaron:"],
+ ["Pesquisar jogadores","Search players","Buscar jugadores"],
+ ["Os primeiros a chegar formam o Time A, depois o Time B e assim por diante. Excedentes ficam na reserva.","The first to arrive form Team A, then Team B, and so on. Extra players become substitutes.","Los primeros en llegar forman el equipo A, después el B, y así sucesivamente. Los demás quedan como suplentes."],
+ ["Chegadas registradas na agenda. Volte à agenda para atualizar a lista.","Arrivals are recorded in the schedule. Return to the schedule to update the list.","Llegadas registradas en la agenda. Vuelve a la agenda para actualizar la lista."],
+ ["Toque nos jogadores na ordem em que chegarem. Toque novamente para desfazer a chegada.","Tap players in arrival order. Tap again to undo their arrival.","Toca a los jugadores en orden de llegada. Toca de nuevo para deshacer la llegada."],
+ ["Aguardando mais jogadores para formar os times por ordem de chegada.","Waiting for more players to form teams in arrival order.","Esperando más jugadores para formar los equipos por orden de llegada."],
+ ["Preparar por ordem de chegada","Set up by arrival order","Preparar por orden de llegada"],
+ ["Marque o check-in de quem chegou ao campo. Na ordem de chegada, apenas esses jogadores entram na escalação.","Check in players who have arrived. In arrival order mode, only these players join the lineup.","Registra a quienes llegaron al campo. En el modo por orden de llegada, solo estos jugadores entran en la alineación."],
+ ["Confirmados — aguardando chegada","Confirmed — awaiting arrival","Confirmados — esperando llegada"]
 );

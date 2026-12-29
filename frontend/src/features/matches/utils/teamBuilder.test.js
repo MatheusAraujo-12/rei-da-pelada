@@ -20,3 +20,12 @@ test('conserva todos os jogadores, deixa excedentes no banco e nao cria time adi
     expect(result.benchPlayers.map(player => player.id)).toEqual(['7','8']);
     expect(new Set(result.allTeams.flat().map(player => player.id)).size).toBe(8);
 });
+
+test('ordem de chegada forma blocos consecutivos sem usar posição ou overall',()=>{
+    const order=[players[4],players[1],players[5],players[0],players[2],players[3]];
+    const result=buildTeamsForMatch({players:order,numberOfTeams:2,playersPerTeam:2,setupMode:'arrival'});
+    expect(result.teams.map(team=>team.map(p=>p.id))).toEqual([['5','2'],['6','1']]);
+    expect(result.benchPlayers.map(p=>p.id)).toEqual(['3','4']);
+    const free=buildTeamsForMatch({players:order.slice(0,5),numberOfTeams:4,setupMode:'arrival'});
+    expect(free.teams.map(team=>team.map(p=>p.id))).toEqual([['5','2'],['6'],['1'],['3']]);
+});

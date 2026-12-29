@@ -2,7 +2,7 @@ import {useTranslation as useUiTranslation} from '../../utils/useTranslation';
 import ConfirmationModal from '../../components/ConfirmationModal';
 import React, {useEffect,useMemo,useState} from 'react';
 import {LucideCalendar,LucideMapPin,LucideUsers,LucideCheckCircle,LucideClock,LucideShare2,LucidePlus,LucideEdit} from 'lucide-react';
-import {buildAttendance,getDraftPlayerIds,validateEvent} from './agendaModel';
+import {buildAttendance,getDraftPlayerIds,getArrivalPlayerIds,validateEvent} from './agendaModel';
 import * as api from './agendaRepository';
 import {subscribeGroup} from '../club/clubRepository';
 import {hasResumableSession,loadMatchFlowState,saveMatchFlowConfig} from '../matches/services/matchLocalStorage';
@@ -34,14 +34,25 @@ export default function AgendaScreen({groupId,userId,groupName,players=[],isAdmi
     useEffect(()=>{
         setRows([]);
         if (!event?.id) return;
-        return api.subscribeAttendance(groupId,event.id,setRows,e=>{setError('Não foi possível carregar a lista.');console.error(e);});
+        return api.subscribeAttendance(groupId,event.id,list=>{
+            setRows(list);
+            // Keep an already prepared lineup up to date when the administrator
+            // records another arrival, without restarting an active session.
+            const draft=loadMatchFlowState(groupId).config;
+            if(draft?.scheduledEventId!==event.id||hasResumableSession(groupId))return;
+            const ids=getArrivalPlayerIds({confirmed:list.filter(row=>row.status==='confirmed'),waiting:[]});
+            if(JSON.stringify(ids)!==JSON.stringify(draft.arrivalPlayerIds||[])){
+                saveMatchFlowConfig(groupId,{...draft,arrivalPlayerIds:ids,scheduledDraftRevision:Math.max(Date.now(),(draft.scheduledDraftRevision||0)+1)});
+            }
+        },e=>{setError('Não foi possível carregar a lista.');console.error(e);});
     },[groupId,event?.id]);
     const profiles=useMemo(()=>new Map(players.map(p=>[p.id,p])),[players]);
     const attendance=useMemo(()=>buildAttendance(event||{capacity:0},rows,[...profiles.keys()],priority),[event,rows,profiles,priority]);
     const own=rows.find(row=>row.playerId===userId);
     const responded=new Set(rows.filter(row=>['confirmed','declined'].includes(row.status)).map(row=>row.playerId));
     const pending=players.filter(player=>!responded.has(player.id));
-    const checkedIn=attendance.confirmed.concat(attendance.waiting).filter(row=>row.checkedInAt).length;
+    const arrivalIds=getArrivalPlayerIds(attendance);
+    const checkedIn=arrivalIds.length;
     const active=event?.status==='scheduled';
     const act=async(fn,message)=>{
         if (busy) return;
@@ -58,12 +69,12 @@ export default function AgendaScreen({groupId,userId,groupName,players=[],isAdmi
         void act(async()=>{await api.saveEvent({groupId,eventId:form.id,userId,...payload});setForm(null);},'Pelada agendada!');
     };
     const updateAttendance=(id,status,checkIn)=>act(()=>api.recordAttendance({groupId,eventId:event.id,playerId:id,status,current:rows.find(r=>r.playerId===id),checkIn}), 'Lista atualizada.');
-    const prepare=()=>{
+    const prepare=(mode)=>{
         if(hasResumableSession(groupId)){onStartMatch();return;}
         const ids=getDraftPlayerIds(attendance);
-        if(ids.length<2){setError('São necessários pelo menos dois jogadores para a escalação.');return;}
+        if((mode==='arrival'?arrivalIds:ids).length<2){setError('São necessários pelo menos dois jogadores para a escalação.');return;}
         const old=loadMatchFlowState(groupId).config||{};
-        saveMatchFlowConfig(groupId,{...old,selectedPlayerIds:ids,benchPreferenceIds:[],scheduledEventId:event.id,scheduledDraftRevision:Date.now()});
+        saveMatchFlowConfig(groupId,{...old,setupMode:mode==='arrival'?'arrival':old.setupMode==='manual'?'manual':'auto',selectedPlayerIds:ids,arrivalPlayerIds:arrivalIds,benchPreferenceIds:[],scheduledEventId:event.id,scheduledDraftRevision:Date.now()});
         onStartMatch();
     };
     const share=()=>act(async()=>{
@@ -72,7 +83,7 @@ export default function AgendaScreen({groupId,userId,groupName,players=[],isAdmi
         else {await navigator.clipboard.writeText(text);setNotice('Convite copiado. Cole no grupo do WhatsApp.');}
     });
     const renderRow=(row,waiting=false)=><div key={row.playerId} className="flex items-center gap-3 px-3 py-3 border-b border-gray-800 last:border-0">
-        <Avatar player={profiles.get(row.playerId)}/><div className="flex-1 min-w-0"><p className="font-semibold truncate">{profiles.get(row.playerId)?.name}</p><p className="text-xs text-gray-400">{row.checkedInAt?tr("Chegou ao campo"):waiting?tr("Lista de espera"):profiles.get(row.playerId)?.position||tr("Confirmado")}</p></div>
+        <Avatar player={profiles.get(row.playerId)}/><div className="flex-1 min-w-0"><p className="font-semibold truncate">{row.checkedInAt?`${arrivalIds.indexOf(row.playerId)+1}. `:''}{profiles.get(row.playerId)?.name}</p><p className="text-xs text-gray-400">{row.checkedInAt?tr("Chegou ao campo"):waiting?tr("Lista de espera"):profiles.get(row.playerId)?.position||tr("Confirmado")}</p></div>
         {isAdmin&&active&&<button type="button" aria-label={tr("Check-in")+" "+profiles.get(row.playerId)?.name} aria-pressed={Boolean(row.checkedInAt)} disabled={busy} onClick={()=>updateAttendance(row.playerId,'confirmed',!row.checkedInAt)} className={row.checkedInAt?'rounded-lg bg-emerald-950 text-emerald-300 p-2':'rounded-lg border border-gray-700 text-gray-300 p-2'}><LucideCheckCircle size={23}/></button>}
     </div>;
     return <section className="rdp-agenda text-white space-y-4">
@@ -95,15 +106,17 @@ export default function AgendaScreen({groupId,userId,groupName,players=[],isAdmi
                 {isAdmin&&active&&<div className="relative flex gap-2"><button className={secondary+' flex-1 flex justify-center items-center gap-2'} onClick={()=>openForm(event)}><LucideEdit size={16}/>{" "+tr("Alterar")}</button><button disabled={busy} className={secondary+' flex-1 text-rose-300'} onClick={()=>setCancelEventId(event.id)}>{tr("Desmarcar")}</button></div>}
                 {isAdmin&&event.status==='completed'&&event.sessionId&&onManageSession&&<button type="button" className={primary+' w-full'} disabled={busy} onClick={()=>act(()=>onManageSession(event.sessionId))}>{tr("Administrar pelada encerrada")}</button>}
             </article>
-            {isAdmin&&active&&<div className="space-y-2"><button disabled={busy} onClick={prepare} className={primary+' w-full'}>{hasResumableSession(groupId)?tr("Retomar noite em andamento"):tr("Preparar escalação e sortear times")}</button><p className="text-xs text-gray-400 text-center">{tr("Quem chegou tem prioridade no sorteio. Confirmações excedentes permanecem na espera.")}</p></div>}
+            {isAdmin&&active&&<div className="space-y-2"><button disabled={busy} onClick={()=>prepare('auto')} className={primary+' w-full'}>{hasResumableSession(groupId)?tr("Retomar pelada em andamento"):tr("Preparar escalação e sortear times")}</button>{!hasResumableSession(groupId)&&<button disabled={busy||checkedIn<2} onClick={()=>prepare('arrival')} className={secondary+' w-full'}>{tr("Preparar por ordem de chegada")}</button>}<p className="text-xs text-gray-400 text-center">{tr("Marque o check-in de quem chegou ao campo. Na ordem de chegada, apenas esses jogadores entram na escalação.")}</p></div>}
             </div>
             <section className="rdp-panel"><h3 className="rdp-attendance-heading"><LucideUsers size={18} className="text-yellow-400"/> {active?tr("Lista de presença"):tr("Lista original da agenda")}</h3>
                 {priority.priorityPolicy==='monthly'&&<p className="p-3 text-xs text-gray-300">{tr("Vagas priorizam mensalistas; a ordem de confirmação vale dentro de cada categoria.")}</p>}
-                {attendance.confirmed.length?attendance.confirmed.map(row=>renderRow(row)):<p className="p-4 text-sm text-gray-400">{tr("Nenhum jogador confirmou ainda.")}</p>}
-                {attendance.waiting.length>0&&<><h4 className="px-4 py-3 bg-gray-950 font-semibold text-amber-300 flex items-center gap-2"><LucideClock size={17}/>{" "+tr("Lista de espera")}</h4>{attendance.waiting.map(row=>renderRow(row,true))}</>}
+                {checkedIn>0&&<><h4 className="px-4 py-3 bg-gray-950 font-semibold text-emerald-300">{tr("Ordem de chegada")}</h4>{arrivalIds.map(id=>renderRow([...attendance.confirmed,...attendance.waiting].find(row=>row.playerId===id)))}</>}
+                {attendance.confirmed.some(row=>!row.checkedInAt)&&<><h4 className="px-4 py-3 bg-gray-950 font-semibold text-gray-300">{tr("Confirmados — aguardando chegada")}</h4>{attendance.confirmed.filter(row=>!row.checkedInAt).map(row=>renderRow(row))}</>}
+                {!attendance.confirmed.length&&!checkedIn&&<p className="p-4 text-sm text-gray-400">{tr("Nenhum jogador confirmou ainda.")}</p>}
+                {attendance.waiting.some(row=>!row.checkedInAt)&&<><h4 className="px-4 py-3 bg-gray-950 font-semibold text-amber-300 flex items-center gap-2"><LucideClock size={17}/>{" "+tr("Lista de espera")}</h4>{attendance.waiting.filter(row=>!row.checkedInAt).map(row=>renderRow(row,true))}</>}
                 <div className="grid grid-cols-2 border-t border-gray-700 text-sm"><div className="px-4 py-3"><span className="block text-gray-400 text-xs">{tr("Não vão")}</span><strong className="tabular-nums">{attendance.declined.length}</strong></div><div className="px-4 py-3 border-l border-gray-700"><span className="block text-gray-400 text-xs">{tr("Sem resposta")}</span><strong className="tabular-nums">{pending.length}</strong></div></div>
                 {isAdmin&&pending.length>0&&<details className="px-4 py-3 border-t border-gray-700"><summary className="cursor-pointer font-semibold text-sm">{tr("Ver quem ainda não respondeu")}</summary><ul className="mt-2 space-y-2 text-sm text-gray-300">{pending.map(player=><li key={player.id} className="flex items-center gap-2"><Avatar player={player}/>{player.name}</li>)}</ul></details>}
-                {isAdmin&&active&&<div className="p-3 border-t border-gray-700 flex gap-2"><select aria-label={tr("Adicionar jogador")} className={input+' flex-1'} value={addPlayerId} onChange={e=>setAddPlayerId(e.target.value)}><option value="">{tr("Adicionar jogador do elenco")}</option>{players.filter(player=>!rows.some(row=>row.playerId===player.id&&row.status==='confirmed')).map(player=><option key={player.id} value={player.id}>{player.name}</option>)}</select><button disabled={busy||!addPlayerId} onClick={()=>{void updateAttendance(addPlayerId,'confirmed');setAddPlayerId('');}} className={secondary}><LucidePlus size={20}/></button></div>}
+                {isAdmin&&active&&<div className="p-3 border-t border-gray-700 space-y-2"><select aria-label={tr("Adicionar jogador")} className={input} value={addPlayerId} onChange={e=>setAddPlayerId(e.target.value)}><option value="">{tr("Adicionar jogador do elenco")}</option>{players.filter(player=>!rows.some(row=>row.playerId===player.id&&row.status==='confirmed')).map(player=><option key={player.id} value={player.id}>{player.name}</option>)}</select><div className="flex gap-2"><button disabled={busy||!addPlayerId} onClick={()=>{void updateAttendance(addPlayerId,'confirmed');setAddPlayerId('');}} className={secondary+' flex-1 flex items-center justify-center gap-2'}><LucidePlus size={18}/>{tr("Confirmar presença")}</button><button disabled={busy||!addPlayerId} onClick={()=>{void updateAttendance(addPlayerId,'confirmed',true);setAddPlayerId('');}} className={secondary+' flex-1 flex items-center justify-center gap-2'}><LucideCheckCircle size={18}/>{tr("Registrar chegada")}</button></div></div>}
             </section>
         </div>}
         {events.length>0&&<div className="rounded-xl border border-gray-700 bg-gray-900 p-3"><label className="text-xs text-gray-400">{tr("Outras peladas")}<select aria-label={tr("Outras peladas")} value={event?.id||''} onChange={e=>setSelected(e.target.value)} className={input+' mt-1'}><option value="">{tr("Próxima pelada")}</option>{events.map(e=><option value={e.id} key={e.id}>{formatDate(e.startsAt,uiLocale)} · {e.status==='cancelled'?tr("Cancelada"):e.status==='completed'?tr("Concluída"):e.location}</option>)}</select></label></div>}

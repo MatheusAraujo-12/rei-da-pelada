@@ -15,6 +15,7 @@ test('sorteio usa quem fez check-in antes dos que ainda não chegaram',()=>{
   expect(typeof model.getDraftPlayerIds).toBe('function');
   const rows={confirmed:[{playerId:'a'},{playerId:'b',checkedInAt:30}],waiting:[{playerId:'c',checkedInAt:20}]};
   expect(model.getDraftPlayerIds(rows)).toEqual(['c','b','a']);
+  expect(model.getArrivalPlayerIds(rows)).toEqual(['c','b']);
 });
 test('evento exige data futura, local e capacidade válida',()=>{
   expect(typeof model.validateEvent).toBe('function');

@@ -26,6 +26,7 @@ const MatchFlow = ({ players, groupId, currentUserId, onMatchEnd, onSessionEnd, 
     const agendaDraftRevision=useRef(savedConfig.current?.scheduledDraftRevision || 0);
     const [step, setStep] = useState('config');
     const [selectedPlayerIds, setSelectedPlayerIds] = useState(new Set());
+    const [arrivalPlayerIds, setArrivalPlayerIds] = useState([]);
     const [benchPreferenceIds, setBenchPreferenceIds] = useState(new Set());
     const [allTeams, setAllTeams] = useState([]);
     const [matchHistory, setMatchHistory] = useState([]);
@@ -57,6 +58,7 @@ const MatchFlow = ({ players, groupId, currentUserId, onMatchEnd, onSessionEnd, 
         sessionNotes,
         winnerStreak,
         selectedPlayerIds,
+        arrivalPlayerIds,
         benchPreferenceIds,
         numberOfTeams,
         drawType,
@@ -74,6 +76,7 @@ const MatchFlow = ({ players, groupId, currentUserId, onMatchEnd, onSessionEnd, 
         setSessionNotes,
         setWinnerStreak,
         setSelectedPlayerIds,
+        setArrivalPlayerIds,
         setBenchPreferenceIds,
         setNumberOfTeams,
         setDrawType,
@@ -93,6 +96,8 @@ const MatchFlow = ({ players, groupId, currentUserId, onMatchEnd, onSessionEnd, 
         agendaDraftRevision.current=config.scheduledDraftRevision;
         scheduledEventId.current=config.scheduledEventId||null;
         setSelectedPlayerIds(new Set(config.selectedPlayerIds||[]));
+        setArrivalPlayerIds(config.arrivalPlayerIds||[]);
+        setSetupMode(config.setupMode||'auto');
         setBenchPreferenceIds(new Set(config.benchPreferenceIds||[]));
         setAllTeams([]);setAvailablePlayersForSetup([]);setStep("config");
     },[visible,step,groupId]);
@@ -131,6 +136,11 @@ const MatchFlow = ({ players, groupId, currentUserId, onMatchEnd, onSessionEnd, 
         });
     }, []);
     const handlePlayerToggle = (playerId) => {
+        if (setupMode === 'arrival') {
+            if (scheduledEventId.current) return;
+            setArrivalPlayerIds(prev => prev.includes(playerId) ? prev.filter(id => id !== playerId) : [...prev,playerId]);
+            return;
+        }
         setSelectedPlayerIds(prev => {
             const newSet = new Set(prev);
             if (newSet.has(playerId)) newSet.delete(playerId);
@@ -140,15 +150,22 @@ const MatchFlow = ({ players, groupId, currentUserId, onMatchEnd, onSessionEnd, 
     };
 
     const handleProceedToSetup = () => {
-        const available = Array.from(selectedPlayerIds).map(id => players.find(p => p.id === id)).filter(Boolean);
+        const available = Array.from(setupMode === 'arrival' ? new Set(arrivalPlayerIds) : selectedPlayerIds).map(id => players.find(p => p.id === id)).filter(Boolean);
         if (available.length < 2) {
             showAppAlert(`Você precisa de pelo menos 2 jogadores selecionados.`);
             return;
         }
         const totalTeams = Math.max(2, Number(numberOfTeams) || 2);
+        if (setupMode === 'arrival' && (available.length < totalTeams || (playersPerTeam > 0 && available.length <= Math.floor(playersPerTeam) * (totalTeams - 1)))) {
+            showAppAlert(tr('Aguardando mais jogadores para formar os times por ordem de chegada.'));
+            return;
+        }
         setNumberOfTeams(totalTeams);
-        setBenchPreferenceIds(prev => new Set(Array.from(prev).filter(id => selectedPlayerIds.has(id))));
-        if (setupMode === 'auto') {
+        if (setupMode === 'arrival') {
+            setSelectedPlayerIds(new Set(available.map(p => p.id)));
+            setBenchPreferenceIds(new Set());
+        } else setBenchPreferenceIds(prev => new Set(Array.from(prev).filter(id => selectedPlayerIds.has(id))));
+        if (setupMode !== 'manual') {
             handleAutoDrawTeams(available, totalTeams);
         } else {
             setAvailablePlayersForSetup([...available].sort((a,b) => a.name.localeCompare(b.name)));
@@ -164,6 +181,7 @@ const MatchFlow = ({ players, groupId, currentUserId, onMatchEnd, onSessionEnd, 
             numberOfTeams: targetTeams,
             playersPerTeam,
             drawType,
+            setupMode,
         });
         finishSessionSetup(preparedMatch.teams, availablePlayers);
     };
@@ -207,6 +225,7 @@ const MatchFlow = ({ players, groupId, currentUserId, onMatchEnd, onSessionEnd, 
         clearMatchFlowStorage(groupId);
         clearLiveMatchState(groupId);
         scheduledEventId.current=null;
+        setArrivalPlayerIds([]);
         setIsEditModeActive(false);
         setAllTeams([]);
         setMatchHistory([]);
@@ -257,8 +276,8 @@ const MatchFlow = ({ players, groupId, currentUserId, onMatchEnd, onSessionEnd, 
         const benchIndex = Math.max(2, Number(numberOfTeams) || 2);
         for (let i = 0; i < formation.length; i++) {
             if (i === benchIndex) continue;
-            const preferred = formation[i].filter(player => benchPreferenceIds.has(player.id));
-            formation[i] = formation[i].filter(player => !benchPreferenceIds.has(player.id));
+            const preferred = formation[i].filter(player => setupMode !== 'arrival' && benchPreferenceIds.has(player.id));
+            formation[i] = formation[i].filter(player => setupMode === 'arrival' || !benchPreferenceIds.has(player.id));
             formation[benchIndex] = [...(formation[benchIndex] || []), ...preferred];
         }
         if (formation.slice(0, numberOfTeams).some(team => !team.length)) {
@@ -487,6 +506,7 @@ const MatchFlow = ({ players, groupId, currentUserId, onMatchEnd, onSessionEnd, 
         setSessionPlayerStats({});
         setWinnerStreak({teamId:null,count:0});
         scheduledEventId.current=null;
+        setArrivalPlayerIds([]);
         clearMatchFlowStorage(groupId);
         clearLiveMatchState(groupId);
         if (liveMatchId) {
@@ -679,6 +699,8 @@ const MatchFlow = ({ players, groupId, currentUserId, onMatchEnd, onSessionEnd, 
         <MatchConfigView
             players={players}
             selectedPlayerIds={selectedPlayerIds}
+            arrivalPlayerIds={arrivalPlayerIds}
+            scheduledArrival={Boolean(scheduledEventId.current)}
             setupMode={setupMode}
             onSetupModeChange={setSetupMode}
             numberOfTeams={numberOfTeams}

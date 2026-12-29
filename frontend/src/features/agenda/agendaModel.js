@@ -13,8 +13,9 @@ export const buildAttendance = (event, rows, validIds, priority={}) => {
     const yes = ordered.filter(row=>row.status==='confirmed');
     return {confirmed:yes.slice(0,event.capacity),waiting:yes.slice(event.capacity),declined:ordered.filter(row=>row.status==='declined')};
 };
-export const getDraftPlayerIds = ({confirmed,waiting}) => {
+export const getArrivalPlayerIds = ({confirmed,waiting}) => {
     const rows=[...confirmed,...waiting];
     const checked=rows.filter(row=>row.checkedInAt).sort((a,b)=>(millis(a.checkedInAt)-millis(b.checkedInAt))||a.playerId.localeCompare(b.playerId));
-    return [...new Set([...checked,...confirmed].map(row=>row.playerId))];
+    return [...new Set(checked.map(row=>row.playerId))];
 };
+export const getDraftPlayerIds = (attendance) => [...new Set([...getArrivalPlayerIds(attendance),...attendance.confirmed.map(row=>row.playerId)])];

@@ -52,14 +52,14 @@ const PrePostGameView = ({
     ));
     return (
         <div className="rdp-prepost text-center rounded-2xl p-4 sm:p-8">
-            <ConfirmationModal isOpen={confirmEnd} title="Encerrar noite de pelada?" message="Todas as partidas já realizadas serão salvas na noite. Depois disso não haverá próxima partida nesta noite." onClose={()=>setConfirmEnd(false)} onConfirm={()=>{setConfirmEnd(false);onForceEndSession();}} t={t}/>
+            <ConfirmationModal isOpen={confirmEnd} title="Encerrar Pelada?" message="Todas as partidas já realizadas serão salvas na pelada. Depois disso não haverá próxima partida nesta pelada." onClose={()=>setConfirmEnd(false)} onConfirm={()=>{setConfirmEnd(false);onForceEndSession();}} t={t}/>
             <h2 className="text-2xl sm:text-3xl font-bold text-yellow-400 mb-2">
                 {isEditModeActive ? tr("Modo de Edição") : (step === 'post_game' ? tr("Fim da Partida") : tr("Próxima Partida"))}
             </h2>
             <p className="text-gray-400 mb-6">
                 {isEditModeActive ? tr("Organize os jogadores e os próximos times.") : tr("Visualize os times ou inicie a Próxima partida.")}
             </p>
-            {step==="post_game"&&lastMatch&&<div className="rdp-panel mx-auto mb-5 max-w-md p-4 text-center"><p className="text-sm text-gray-300">{tr("Noite em andamento")}</p><p className="text-xs text-gray-400">{tr("Último placar")}</p><strong className="text-3xl font-black tabular-nums">{lastMatch.score?.teamA??0} : {lastMatch.score?.teamB??0}</strong><p className="text-sm text-gray-300 mt-2">{matchHistory.length} {tr(matchHistory.length===1?"partida concluída":"partidas concluídas")}</p></div>}
+            {step==="post_game"&&lastMatch&&<div className="rdp-panel mx-auto mb-5 max-w-md p-4 text-center"><p className="text-sm text-gray-300">{tr("Pelada em andamento")}</p><p className="text-xs text-gray-400">{tr("Último placar")}</p><strong className="text-3xl font-black tabular-nums">{lastMatch.score?.teamA??0} : {lastMatch.score?.teamB??0}</strong><p className="text-sm text-gray-300 mt-2">{matchHistory.length} {tr(matchHistory.length===1?"partida concluída":"partidas concluídas")}</p></div>}
             {step === 'pre_game' && (matchHistory || []).length === 0 && (
                 <div className="flex justify-center mb-4">
                     <button
@@ -208,7 +208,7 @@ const PrePostGameView = ({
                 {matchHistory.length>0&&<button
                     onClick={()=>setConfirmEnd(true)}
                     className="bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded-lg text-lg active:scale-95 transition-all"
-                >{tr("Encerrar noite de pelada")}</button>}
+                >{tr("Encerrar Pelada")}</button>}
             </div>
         </div>
     );

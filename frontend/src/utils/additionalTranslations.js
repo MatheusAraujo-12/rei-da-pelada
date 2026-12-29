@@ -46,7 +46,7 @@ const additions=[
 ['Configurar Banco de Reservas','Set up substitutes','Configurar suplentes'],
 ['Selecione quem ficará sempre no banco de reservas antes de iniciar a partida.','Select the players who will remain on the bench before starting the match.','Selecciona quién permanecerá en el banquillo antes de iniciar el partido.'],
 ['Nenhum jogador selecionado para a sessão.','No players selected for the session.','No hay jugadores seleccionados para la sesión.'],
-['Iniciar Noite de Futebol','Start matchday','Iniciar jornada de fútbol'],
+['Iniciar Pelada','Start matchday','Iniciar jornada de fútbol'],
 ['Adicionar Jogador','Add player','Añadir jugador'],
 ['Configurar Banco','Set up bench','Configurar banquillo'],
 ['Anotações da Partida','Match notes','Notas del partido'],

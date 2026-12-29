@@ -67,12 +67,21 @@ export const buildTeamsForMatch = ({
     numberOfTeams = 2,
     playersPerTeam = 0,
     drawType = 'self',
+    setupMode = 'auto',
 }) => {
     const totalTeams = Math.max(2, Number(numberOfTeams) || 2);
     const selectedPlayers = sanitizePlayers(players);
     const benchPlayers = [];
     const seen = new Set();
-    const autoBuiltTeams = Array.isArray(existingTeams) ? null : autoBuildTeams({
+    let offset = 0;
+    const arrivalTeams = () => Array.from({length: totalTeams}, (_, index) => {
+        const size = playersPerTeam > 0 ? Math.floor(playersPerTeam)
+            : Math.floor(selectedPlayers.length / totalTeams) + (index < selectedPlayers.length % totalTeams ? 1 : 0);
+        const team = selectedPlayers.slice(offset, offset + size);
+        offset += size;
+        return team;
+    });
+    const autoBuiltTeams = Array.isArray(existingTeams) ? null : setupMode === 'arrival' ? arrivalTeams() : autoBuildTeams({
         players: selectedPlayers,
         numberOfTeams: totalTeams,
         playersPerTeam,
