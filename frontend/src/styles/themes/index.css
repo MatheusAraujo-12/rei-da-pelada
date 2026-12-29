@@ -5,32 +5,12 @@
 
 /* --- CSS Variables per theme --- */
 :root {
-  --theme-accent-rgb: 251, 191, 36;
-  --theme-accent: #FBBF24;
-  --theme-accent-hover: #FCD34D;
-  --theme-accent-fg: #000000;
-  --theme-bg: #0a0a0a;
-  --theme-bg-alt: #111111;
-}
-
-/* Classic Dark (blue) */
-body.theme-classic-dark {
-  --theme-accent-rgb: 59, 130, 246;
-  --theme-accent: #3B82F6;
-  --theme-accent-hover: #60A5FA;
-  --theme-accent-fg: #ffffff;
-  --theme-bg: #0f172a;
-  --theme-bg-alt: #1e293b;
-}
-
-/* Aurora Neon (purple) */
-body.theme-aurora {
-  --theme-accent-rgb: 168, 85, 247;
-  --theme-accent: #A855F7;
-  --theme-accent-hover: #C084FC;
-  --theme-accent-fg: #ffffff;
-  --theme-bg: #0d0020;
-  --theme-bg-alt: #1a0040;
+  --theme-accent-rgb: 246, 203, 88;
+  --theme-accent: #f6cb58;
+  --theme-accent-hover: #ffe294;
+  --theme-accent-fg: #171b15;
+  --theme-bg: #0b1710;
+  --theme-bg-alt: #0c1912;
 }
 
 /* --- Body background --- */
@@ -48,58 +28,6 @@ body {
   min-height: 100vh;
   min-height: 100dvh;
 }
-
-/* ===================================================
-   Accent color overrides for non-champions themes
-   (maps yellow Tailwind classes → theme accent)
-   =================================================== */
-
-/* Text */
-body:not(.theme-champions) .text-yellow-400 { color: var(--theme-accent) !important; }
-body:not(.theme-champions) .text-yellow-300 { color: var(--theme-accent-hover) !important; }
-
-/* Background + foreground text */
-body:not(.theme-champions) .bg-yellow-400 {
-  background-color: var(--theme-accent) !important;
-  color: var(--theme-accent-fg) !important;
-}
-body:not(.theme-champions) .bg-yellow-300 {
-  background-color: var(--theme-accent-hover) !important;
-  color: var(--theme-accent-fg) !important;
-}
-
-/* Hover backgrounds */
-body:not(.theme-champions) .hover\:bg-yellow-400:hover { background-color: var(--theme-accent) !important; color: var(--theme-accent-fg) !important; }
-body:not(.theme-champions) .hover\:bg-yellow-300:hover { background-color: var(--theme-accent-hover) !important; color: var(--theme-accent-fg) !important; }
-body:not(.theme-champions) .hover\:text-yellow-400:hover { color: var(--theme-accent) !important; }
-
-/* Borders */
-body:not(.theme-champions) .border-yellow-400 { border-color: var(--theme-accent) !important; }
-body:not(.theme-champions) .border-yellow-500 { border-color: var(--theme-accent) !important; }
-
-/* Hover borders */
-body:not(.theme-champions) .hover\:border-yellow-400:hover { border-color: var(--theme-accent) !important; }
-body:not(.theme-champions) .hover\:border-yellow-500:hover { border-color: var(--theme-accent) !important; }
-
-/* Focus borders & rings */
-body:not(.theme-champions) .focus\:border-yellow-500:focus { border-color: var(--theme-accent) !important; }
-body:not(.theme-champions) .focus\:ring-yellow-500:focus { --tw-ring-color: var(--theme-accent) !important; }
-
-/* Ring */
-body:not(.theme-champions) .ring-yellow-400 { --tw-ring-color: var(--theme-accent) !important; }
-
-/* Checkbox / slider accent */
-body:not(.theme-champions) .accent-yellow-400 { accent-color: var(--theme-accent) !important; }
-
-/* Opacity variants (border/bg) */
-body:not(.theme-champions) .border-yellow-500\/30 { border-color: rgba(var(--theme-accent-rgb), 0.30) !important; }
-body:not(.theme-champions) .border-yellow-400\/50 { border-color: rgba(var(--theme-accent-rgb), 0.50) !important; }
-body:not(.theme-champions) .bg-yellow-900\/20    { background-color: rgba(var(--theme-accent-rgb), 0.10) !important; }
-body:not(.theme-champions) .bg-yellow-900\/60    { background-color: rgba(var(--theme-accent-rgb), 0.25) !important; }
-body:not(.theme-champions) .ring-yellow-400\/70  { --tw-ring-color: rgba(var(--theme-accent-rgb), 0.70) !important; }
-
-/* Shadow variants */
-body:not(.theme-champions) .shadow-yellow-400\/20 { --tw-shadow-color: rgba(var(--theme-accent-rgb), 0.20) !important; }
 
 /* --- Range slider thumb --- */
 .range-slider::-webkit-slider-thumb { background: var(--theme-accent); }

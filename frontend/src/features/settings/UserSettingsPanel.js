@@ -1,217 +1,77 @@
-import React, { useEffect, useState, useContext } from 'react';
-import { LucideX, LucidePalette, LucideLanguages, LucideBellRing, LucideFileText, LucideShieldCheck } from 'lucide-react';
-import { useTranslation } from '../../utils/useTranslation';
-import { SettingsContext } from '../../context/SettingsContext';
+import React,{useState} from 'react';
+import {LucideArrowLeft,LucideChevronRight,LucideEye,LucideEyeOff,LucideFileText,LucideKeyRound,LucideLanguages,LucidePalette,LucideShieldCheck,LucideX} from 'lucide-react';
+import {changePassword} from '../../services/api/authApi';
+import {validatePasswordStrength} from '../../utils/security/passwordPolicy';
+import {LegalContent} from '../legal/LegalContent';
+import {legalDocuments} from '../legal/legalDocuments';
 
-const THEME_OPTIONS = [
-    { id: 'champions', label: 'Champions (padrão)' },
-    { id: 'classic-dark', label: 'Clássico Escuro' },
-    { id: 'aurora', label: 'Aurora Neon' },
-];
-
-const LANGUAGE_OPTIONS = [
-    { id: 'pt-BR', label: 'Português (Brasil)' },
-    { id: 'en-US', label: 'English (US)' },
-    { id: 'es-ES', label: 'Espanhol' },
-];
-
-const DEFAULT_PREFERENCES = {
-    theme: 'champions',
-    language: 'pt-BR',
-    notifications: true,
-    autoSync: true,
+export const passwordErrorMessage=code=>{
+    switch(code){
+        case 'auth/wrong-password':
+        case 'auth/invalid-credential':
+        case 'auth/invalid-login-credentials': return 'A senha atual não confere. Tente novamente.';
+        case 'auth/weak-password': return 'A nova senha não atende aos requisitos de segurança.';
+        case 'auth/too-many-requests': return 'Muitas tentativas. Aguarde alguns minutos e tente novamente.';
+        case 'auth/network-request-failed': return 'Sem conexão. Verifique a internet e tente novamente.';
+        case 'auth/requires-recent-login':
+        case 'auth/user-token-expired':
+        case 'auth/no-current-user': return 'Sua sessão expirou. Entre novamente na conta.';
+        case 'auth/password-provider-unavailable': return 'Esta conta não utiliza autenticação por senha de e-mail.';
+        default:return 'Não foi possível alterar a senha. Tente novamente.';
+    }
 };
-
-const UserSettingsPanel = ({ isOpen, onClose }) => {
-    const { preferences, setPreferences } = useContext(SettingsContext);
-    const [formState, setFormState] = useState(preferences || DEFAULT_PREFERENCES);
-    const { t } = useTranslation();
-
-    useEffect(() => {
-        if (isOpen) {
-            setFormState({ ...DEFAULT_PREFERENCES, ...(preferences || {}) });
-        }
-    }, [isOpen, preferences]);
-
-    if (!isOpen) return null;
-
-    const handleSelect = (key, value) => {
-        setFormState((prev) => ({ ...prev, [key]: value }));
+function PasswordField({id,label,value,onChange,kind,disabled,visible}){
+    return <label htmlFor={id} className="rdp-settings-field"><span>{label}</span><input id={id} type={visible?'text':'password'} autoComplete={kind} value={value} onChange={e=>onChange(e.target.value)} disabled={disabled} required/></label>;
+}
+function PasswordChange({preview,onBusy}){
+    const [current,setCurrent]=useState(''),[next,setNext]=useState(''),[confirmation,setConfirmation]=useState('');
+    const [visible,setVisible]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[success,setSuccess]=useState('');
+    const submit=async e=>{
+        e.preventDefault();if(busy)return;
+        setError('');setSuccess('');
+        if(!current){setError('Informe sua senha atual.');return;}
+        const problem=validatePasswordStrength(next);
+        if(problem){setError(problem);return;}
+        if(next===current){setError('Escolha uma senha diferente da atual.');return;}
+        if(next!==confirmation){setError('As senhas não coincidem.');return;}
+        setBusy(true);onBusy(true);
+        try{
+            if(!preview)await changePassword({currentPassword:current,newPassword:next});
+            setSuccess(preview?'Demonstração concluída. Nenhuma senha real foi alterada.':'Senha alterada com sucesso.');
+            setCurrent('');setNext('');setConfirmation('');setVisible(false);
+        }catch(err){setError(passwordErrorMessage(err?.code));setCurrent('');}
+        finally{setBusy(false);onBusy(false);}
     };
-
-    const handleToggle = (key) => {
-        setFormState((prev) => ({ ...prev, [key]: !prev[key] }));
-    };
-
-    const handleSave = () => {
-        setPreferences(formState);
-        onClose();
-    };
-
-    return (
-        <div className="rdp-dialog-overlay rdp-dialog-sheet fixed inset-0 z-[100] flex items-center justify-center bg-black/70 px-4 py-8" role="dialog" aria-modal="true" aria-label="Configurações">
-            <div className="rdp-dialog rdp-dialog-legacy relative w-full max-w-3xl overflow-hidden rounded-3xl border border-gray-700 bg-[#111111] shadow-[0_30px_80px_rgba(0,0,0,0.6)]">
-                <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(251,191,36,0.06),transparent_60%)]" />
-                <div className="relative p-6 sm:p-8 text-white space-y-8 max-h-[85vh] overflow-y-auto">
-                    <div className="flex items-start justify-between gap-4">
-                        <div>
-                            <h2 className="text-2xl font-bold text-white">{t('Configurações')}</h2>
-                            <p className="mt-1 text-sm text-gray-400">{t('Personalize sua experiência: tema, idioma e preferências gerais.')}</p>
-                        </div>
-                        <button
-                            onClick={onClose}
-                            aria-label="Fechar painel de configurações"
-                            className="rounded-full border border-gray-700 bg-gray-900/80 p-2 text-white transition hover:border-yellow-400 hover:text-yellow-400"
-                        >
-                            <LucideX className="w-5 h-5" />
-                        </button>
-                    </div>
-
-                    <section className="space-y-4">
-                        <div className="flex items-center gap-2 text-white">
-                            <LucidePalette className="w-5 h-5 text-yellow-400" />
-                            <h3 className="text-lg font-semibold">{t('Tema')}</h3>
-                        </div>
-                        <div className="grid gap-3 sm:grid-cols-3">
-                            {THEME_OPTIONS.map((option) => {
-                                const isActive = formState.theme === option.id;
-                                return (
-                                    <button
-                                        key={option.id}
-                                        type="button"
-                                        onClick={() => handleSelect('theme', option.id)}
-                                        className={`rounded-2xl border px-4 py-3 text-left transition shadow-sm active:scale-95 ${
-                                            isActive
-                                                ? 'border-yellow-400 bg-yellow-900/20 shadow-yellow-400/10'
-                                                : 'border-gray-700 bg-gray-900/70 hover:border-yellow-500 hover:bg-gray-900/85'
-                                        }`}
-                                    >
-                                        <p className="text-sm font-semibold text-white">{t(option.label)}</p>
-                                        <p className="text-xs text-gray-500 mt-1">
-                                            {t(option.id === 'champions' && 'Tons inspirados nos grandes jogos europeus.')}
-                                            {t(option.id === 'classic-dark' && 'Layout escuro discreto para baixa luminosidade.')}
-                                            {t(option.id === 'aurora' && 'Gradientes vibrantes com contraste elevado.')}
-                                        </p>
-                                    </button>
-                                );
-                            })}
-                        </div>
-                    </section>
-
-                    <section className="space-y-4">
-                        <div className="flex items-center gap-2 text-white">
-                            <LucideLanguages className="w-5 h-5 text-yellow-400" />
-                            <h3 className="text-lg font-semibold">{t('Idioma')}</h3>
-                        </div>
-                        <div className="flex flex-wrap gap-3">
-                            {LANGUAGE_OPTIONS.map((option) => {
-                                const isActive = formState.language === option.id;
-                                return (
-                                    <button
-                                        key={option.id}
-                                        type="button"
-                                        onClick={() => handleSelect('language', option.id)}
-                                        className={`rounded-full border px-4 py-2 text-sm font-semibold transition active:scale-95 ${
-                                            isActive
-                                                ? 'border-yellow-400 bg-yellow-900/20 text-white'
-                                                : 'border-gray-700 bg-gray-900/70 text-gray-400 hover:border-yellow-400 hover:text-white'
-                                        }`}
-                                    >
-                                        {t(option.label)}
-                                    </button>
-                                );
-                            })}
-                        </div>
-                        <p className="text-xs text-gray-600">
-                            {t('O idioma selecionado será aplicado gradualmente conforme novos conteúdos forem traduzidos.')}
-                        </p>
-                    </section>
-
-                    <section className="space-y-4">
-                        <div className="flex items-center gap-2 text-white">
-                            <LucideBellRing className="w-5 h-5 text-yellow-400" />
-                            <h3 className="text-lg font-semibold">{t('Preferências')}</h3>
-                        </div>
-                        <div className="space-y-3">
-                            <label className="flex items-start gap-3 rounded-2xl border border-gray-700 bg-gray-900/70 p-4 text-sm text-gray-300 transition hover:border-yellow-500 cursor-pointer">
-                                <input
-                                    type="checkbox"
-                                    checked={Boolean(formState.notifications)}
-                                    onChange={() => handleToggle('notifications')}
-                                    className="mt-1 h-4 w-4 rounded border-gray-700 bg-transparent text-yellow-400 focus:ring-yellow-400"
-                                />
-                                <span>
-                                    <span className="font-semibold text-white block">{t('Notificações futuras')}</span>
-                                    <span className="text-xs text-gray-500">{t('Seja avisado quando novos recursos forem lançados.')}</span>
-                                </span>
-                            </label>
-                            <label className="flex items-start gap-3 rounded-2xl border border-gray-700 bg-gray-900/70 p-4 text-sm text-gray-300 transition hover:border-yellow-500 cursor-pointer">
-                                <input
-                                    type="checkbox"
-                                    checked={Boolean(formState.autoSync)}
-                                    onChange={() => handleToggle('autoSync')}
-                                    className="mt-1 h-4 w-4 rounded border-gray-700 bg-transparent text-yellow-400 focus:ring-yellow-400"
-                                />
-                                <span>
-                                    <span className="font-semibold text-white block">{t('Sincronizar dados automaticamente')}</span>
-                                    <span className="text-xs text-gray-500">{t('Recomendada para manter estatísticas e histórico sempre atualizados.')}</span>
-                                </span>
-                            </label>
-                        </div>
-                    </section>
-
-                    <section className="space-y-4">
-                        <div className="flex items-center gap-2 text-white">
-                            <LucideFileText className="w-5 h-5 text-yellow-400" />
-                            <h3 className="text-lg font-semibold">{t('Documentação')}</h3>
-                        </div>
-                        <div className="grid gap-3 sm:grid-cols-2">
-                            <button
-                                type="button"
-                                className="flex items-center justify-between rounded-2xl border border-gray-700 bg-gray-900/70 px-4 py-3 text-left text-sm text-gray-300 transition hover:border-yellow-500"
-                            >
-                                <span className="flex items-center gap-3">
-                                    <LucideShieldCheck className="w-5 h-5 text-yellow-400" />
-                                    {t('Política de dados (breve)')}
-                                </span>
-                                <span className="text-xs text-gray-600">Em breve</span>
-                            </button>
-                            <button
-                                type="button"
-                                className="flex items-center justify-between rounded-2xl border border-gray-700 bg-gray-900/70 px-4 py-3 text-left text-sm text-gray-300 transition hover:border-yellow-500"
-                            >
-                                <span className="flex items-center gap-3">
-                                    <LucideFileText className="w-5 h-5 text-yellow-400" />
-                                    {t('Termos de uso e regras (breve)')}
-                                </span>
-                                <span className="text-xs text-gray-600">Em breve</span>
-                            </button>
-                        </div>
-                        <p className="text-xs text-gray-600">
-                            {t('Estes documentos aparecerão aqui assim que forem publicados. Fique atento as atualizações!')}
-                        </p>
-                    </section>
-
-                    <div className="flex flex-col sm:flex-row sm:justify-end gap-3 pt-2">
-                        <button
-                            type="button"
-                            onClick={onClose}
-                            className="rounded-lg border border-gray-700 bg-gray-900/70 px-4 py-2 text-sm font-semibold text-gray-300 transition hover:border-yellow-400 hover:text-white active:scale-95"
-                        >
-                            {t('Cancelar')}
-                        </button>
-                        <button
-                            type="button"
-                            onClick={handleSave}
-                            className="rounded-lg bg-yellow-400 hover:bg-yellow-300 px-5 py-2 text-sm font-semibold text-black shadow-lg transition-transform hover:-translate-y-0.5 active:scale-95"
-                        >
-                            {t('Salvar preferências')}
-                        </button>
-                    </div>
-                </div>
+    return <form className="rdp-settings-form" onSubmit={submit} aria-busy={busy}>
+        <p>{preview?'Use valores fictícios nesta prévia. Nenhuma senha será enviada.':'Confirme sua senha atual para proteger sua conta.'}</p>
+        <PasswordField id="settings-current-password" label="Senha atual" kind="current-password" value={current} onChange={setCurrent} disabled={busy} visible={visible}/>
+        <PasswordField id="settings-new-password" label="Nova senha" kind="new-password" value={next} onChange={setNext} disabled={busy} visible={visible}/>
+        <PasswordField id="settings-confirm-password" label="Confirmar nova senha" kind="new-password" value={confirmation} onChange={setConfirmation} disabled={busy} visible={visible}/>
+        <button type="button" className="rdp-home-link" disabled={busy} aria-pressed={visible} onClick={()=>setVisible(v=>!v)}>{visible?<LucideEyeOff size={17}/>:<LucideEye size={17}/>} {visible?'Ocultar senhas':'Mostrar senhas'}</button>
+        <p className="text-sm text-gray-300">Use pelo menos 8 caracteres, incluindo uma letra maiúscula, uma minúscula e um número.</p>
+        {error&&<p role="alert" className="rdp-settings-error">{error}</p>}{success&&<p role="status" className="rdp-settings-success">{success}</p>}
+        <button className="rdp-primary w-full" type="submit" disabled={busy}>{busy?'Alterando…':'Alterar senha'}</button>
+    </form>;
+}
+const Row=({icon:Icon,title,detail,onClick,children})=>{
+  const interior=<><span className="rdp-settings-row-icon"><Icon size={21}/></span><span className="rdp-settings-row-copy"><strong>{title}</strong>{detail&&<small>{detail}</small>}</span>{onClick?<LucideChevronRight size={19}/>:children}</>;
+  return onClick?<button type="button" className="rdp-settings-row" onClick={onClick}>{interior}</button>:<div className="rdp-settings-row">{interior}</div>;
+};
+function SettingsDialog({onClose,preview}){
+    const [page,setPage]=useState('main'),[busy,setBusy]=useState(false);
+    const header=page==='main'?'Configurações':page==='password'?'Alterar senha':legalDocuments[page].title;
+    return <div className="rdp-dialog-overlay rdp-dialog-sheet" role="dialog" aria-modal="true" aria-label={header}>
+        <div className="rdp-dialog rdp-settings-dialog">
+            <header className="rdp-settings-header">{page!=='main'&&<button className="rdp-settings-icon" type="button" aria-label="Voltar às configurações" disabled={busy} onClick={()=>setPage('main')}><LucideArrowLeft size={20}/></button>}<div><h2>{header}</h2>{page==='main'&&<p>Conta e informações do aplicativo</p>}</div><button type="button" className="rdp-settings-icon" aria-label="Fechar configurações" disabled={busy} onClick={onClose}><LucideX size={20}/></button></header>
+            <div className="rdp-settings-body">
+            {page==='main'?<>
+                <section className="rdp-settings-section"><h3>Conta</h3><Row icon={LucideKeyRound} title="Alterar senha" detail="Atualize sua senha de acesso" onClick={()=>setPage('password')}/></section>
+                <section className="rdp-settings-section"><h3>Aparência e idioma</h3><Row icon={LucidePalette} title="Tema" detail="Clássico esportivo"><span className="rdp-theme-swatch" aria-label="Verde e dourado"/></Row><Row icon={LucideLanguages} title="Idioma" detail="Português (Brasil)"/></section>
+                <section className="rdp-settings-section"><h3>Informações legais</h3><Row icon={LucideShieldCheck} title="Política de privacidade" detail="Como seus dados são utilizados" onClick={()=>setPage('privacy')}/><Row icon={LucideFileText} title="Termos de uso e regras" detail="Regras de convivência e utilização" onClick={()=>setPage('terms')}/></section>
+            </>:page==='password'?<PasswordChange preview={preview} onBusy={setBusy}/>:<LegalContent kind={page}/>}
             </div>
+            <footer className="rdp-settings-footer"><button type="button" className="rdp-secondary w-full" disabled={busy} onClick={page==='main'?onClose:()=>setPage('main')}>{page==='main'?'Fechar':'Voltar'}</button></footer>
         </div>
-    );
-};
-
-export default UserSettingsPanel;
+    </div>;
+}
+export default function UserSettingsPanel({isOpen,onClose,preview=false}){return isOpen?<SettingsDialog onClose={onClose} preview={preview}/>:null;}

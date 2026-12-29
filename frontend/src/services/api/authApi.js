@@ -1,5 +1,6 @@
 import {
     confirmResetPassword,
+    changeCurrentPassword,
     getCurrentUser,
     getCurrentUserUid,
     logoutUser,
@@ -19,3 +20,5 @@ export const confirmPasswordReset = confirmResetPassword;
 export const logout = logoutUser;
 export const getAuthenticatedUser = getCurrentUser;
 export const getAuthenticatedUserUid = getCurrentUserUid;
+
+export const changePassword = changeCurrentPassword;

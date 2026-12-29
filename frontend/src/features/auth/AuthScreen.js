@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 
 import * as authApi from '../../services/api/authApi';
+import {LegalDialog} from '../legal/LegalContent';
 import { validatePasswordStrength } from '../../utils/security/passwordPolicy';
 
 const AuthScreen = ({ t }) => {
+    const [legal,setLegal]=useState(null);
     const [isLogin, setIsLogin] = useState(true);
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
@@ -92,6 +94,8 @@ const AuthScreen = ({ t }) => {
                 <button type="submit" disabled={loading} className="w-full min-h-12 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-black font-extrabold py-3 transition-colors active:scale-[0.99] disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-white">{loading?'Aguarde...':isLogin?'Entrar':'Criar conta'}</button>
             </form>
             <button type="button" disabled={loading} onClick={()=>{setIsLogin(value=>!value);setPassword('');setShowPassword(false);setError('');setInfo('');}} className="mt-6 py-3 text-sm text-gray-300 hover:text-yellow-400 focus-visible:ring-2 focus-visible:ring-yellow-400 rounded-lg">{isLogin?'Ainda não tem uma conta? Criar conta':'Já tem uma conta? Entrar'}</button>
+            <div className="rdp-auth-legal"><button type="button" onClick={()=>setLegal('privacy')}>Política de privacidade</button><span aria-hidden="true">·</span><button type="button" onClick={()=>setLegal('terms')}>Termos de uso</button></div>
+            {legal&&<LegalDialog kind={legal} onClose={()=>setLegal(null)}/>}
         </main>
     );
 };
