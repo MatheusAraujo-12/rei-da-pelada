@@ -14,7 +14,6 @@ const UserDashboard = lazy(() => import('../features/dashboard/UserDashboard'));
 const MatchFlow = lazy(() => import('../features/matches/MatchFlow'));
 const PlayersView = lazy(() => import('../features/players/PlayersView'));
 import AppNavigation from './AppNavigation';
-import AppBottomNav from './AppBottomNav';
 import { APP_VIEWS } from './views';
 
 const AppContent = ({ state, actions, t }) => {
@@ -158,19 +157,10 @@ const AppContent = ({ state, actions, t }) => {
                     t={t}
                 />
             )}
-            {showNavBar && state.isAdminOfActiveGroup && <div className="rdp-mobile-history"><button type="button" onClick={()=>actions.navigateToView(APP_VIEWS.HISTORY)} className={state.currentView===APP_VIEWS.HISTORY?'is-active':''}>Histórico de partidas</button></div>}
-            <main className={showNavBar ? 'pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-0' : undefined}>
+
+            <main className={showNavBar ? 'rdp-main-with-dock' : undefined}>
                 <Suspense fallback={<div className="rdp-loading" role="status">Carregando tela…</div>}>{mainComponent}</Suspense>
             </main>
-            {showNavBar && (
-                <AppBottomNav
-                    currentView={state.currentView}
-                    isAdminOfActiveGroup={state.isAdminOfActiveGroup}
-                    onNavigate={actions.navigateToView}
-                    onOpenSessions={actions.openSessionsView}
-                    t={t}
-                />
-            )}
         </>
     );
 };

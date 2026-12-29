@@ -58,7 +58,7 @@ const PlayerCard = ({ player, onEdit, onDelete, onOpenPeerReview, isAdmin, t }) 
 
   return (
     <div className="rdp-player-card relative w-full mx-auto">
-      <div className="relative flex h-full w-full flex-col rounded-2xl overflow-hidden bg-[#19241f] border border-[#34423a]">
+      <div className="rdp-athlete-card relative flex h-full w-full flex-col overflow-hidden">
         {/* Overlay decorativo */}
         <div className="pointer-events-none absolute inset-0 opacity-20" style={{
           background: 'radial-gradient(80% 50% at 50% 0%, rgba(251,191,36,0.18) 0%, rgba(0,0,0,0) 70%)'
@@ -68,8 +68,8 @@ const PlayerCard = ({ player, onEdit, onDelete, onOpenPeerReview, isAdmin, t }) 
         }} />
 
         {/* Topo: retrato + badges */}
-        <div className="relative h-36 sm:h-48 flex items-center justify-center">
-          <div className="relative w-20 h-20 sm:w-28 sm:h-28 rounded-2xl overflow-hidden ring-2 ring-yellow-400/70">
+        <div className="rdp-athlete-portrait relative h-36 sm:h-48 flex items-center justify-center">
+          <div className="relative w-20 h-20 sm:w-28 sm:h-28 rounded-full overflow-hidden ring-2 ring-yellow-400/70">
             {player.photoURL ? (
               <img
                 src={player.photoURL + (player.photoURL.includes('?') ? '&' : '?') + 'v=' + (player.updatedAt?.seconds || player.updatedAt || 0)}
@@ -96,7 +96,7 @@ const PlayerCard = ({ player, onEdit, onDelete, onOpenPeerReview, isAdmin, t }) 
 
           {/* Nome */}
           <div className="absolute bottom-1 sm:bottom-2 left-1/2 -translate-x-1/2 w-[90%]">
-            <div className="bg-yellow-400 text-black rounded-md px-2 sm:px-3 py-1 sm:py-1.5 text-center shadow">
+            <div className="rdp-athlete-name px-2 sm:px-3 py-1 sm:py-1.5 text-center">
               <p className="text-[10px] sm:text-base font-extrabold uppercase tracking-wide truncate" title={player.name}>
                 {player.name}
               </p>
