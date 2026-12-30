@@ -92,6 +92,7 @@ export const normalizeLiveMatchForFirestore = (matchState = {}) => {
         timeLeft: Number(matchState.timeLeft || 0),
         timeLeftUpdatedAt: Number(matchState.timeLeftUpdatedAt) || Date.now(),
         snapshotUpdatedAt: Number(matchState.snapshotUpdatedAt) || 0,
+        revision: Number.isInteger(matchState.revision) ? matchState.revision : null,
         isPaused: Boolean(matchState.isPaused),
         score: {
             teamA: Number(matchState.score?.teamA || 0),

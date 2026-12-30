@@ -112,6 +112,7 @@ const normalizeLiveMatchForFirestore = (liveState = {}) => {
         timeLeft: Number(liveState.timeLeft || 0),
         timeLeftUpdatedAt: Number(liveState.timeLeftUpdatedAt) || Date.now(),
         snapshotUpdatedAt: Number(liveState.snapshotUpdatedAt) || 0,
+        revision: Number.isInteger(liveState.revision) ? liveState.revision : null,
         isPaused: Boolean(liveState.isPaused),
         score: {
             teamA: Number(liveState.score?.teamA || 0),

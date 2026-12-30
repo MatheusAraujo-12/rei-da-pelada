@@ -9,7 +9,6 @@ import {
     query,
     serverTimestamp,
     runTransaction,
-    setDoc,
     updateDoc,
 } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
@@ -28,7 +27,7 @@ export const subscribeToMatches = (groupId, onChange, onError) => {
     }
 
     return onSnapshot(query(collection(db, `groups/${groupId}/matches`), orderBy('date', 'desc')), (snapshot) => {
-        onChange?.(snapshot.docs.map((matchDoc) => ({ id: matchDoc.id, ...matchDoc.data() })));
+        onChange?.(snapshot.docs.map((matchDoc) => ({ id: matchDoc.id, ...matchDoc.data() })).filter(match=>!match.deletedAt));
     }, onError);
 };
 
@@ -37,9 +36,11 @@ export const saveMatch = async ({ groupId, matchData, matchId }) => {
         const finalRef = doc(db, 'groups', groupId, 'matches', matchId);
         const liveRef = doc(db, 'groups', groupId, 'liveMatches', matchId);
         return runTransaction(db, async transaction => {
-            const existing = await transaction.get(finalRef);
+            const [existing, live] = await Promise.all([transaction.get(finalRef), transaction.get(liveRef)]);
             if (existing.exists()) return { ...existing.data(), id: matchId };
-            transaction.set(finalRef, {...matchData, date: serverTimestamp()});
+            if (!live.exists() || (live.data().revision ?? 0) !== matchData.expectedLiveRevision) throw new Error("Partida alterada em outro dispositivo. Atualize antes de encerrar.");
+            const {expectedLiveRevision, ...finalData} = matchData;
+            transaction.set(finalRef, {...finalData, date: serverTimestamp()});
             transaction.delete(liveRef);
             return {...matchData, id: matchId};
         });
@@ -65,7 +66,7 @@ export const updateMatchStats = async ({ groupId, matchId, playerStats, score, c
 
 export const deleteMatches = async ({ groupId, matches }) => {
     const targets = Array.isArray(matches) ? matches : [matches];
-    await Promise.all(targets.filter(Boolean).map((match) => deleteDoc(doc(db, `groups/${groupId}/matches`, match.id))));
+    for(const match of targets.filter(Boolean))await callFunction('deleteMatch',{groupId,matchId:match.id,expectedRevision:match.revision??0});
 };
 
 export const fetchMatchesByIds = async ({ groupId, matchIds = [] }) => {
@@ -76,7 +77,7 @@ export const fetchMatchesByIds = async ({ groupId, matchIds = [] }) => {
     );
 
     return snapshots
-        .filter((snapshot) => snapshot.exists())
+        .filter((snapshot) => snapshot.exists() && !snapshot.data().deletedAt)
         .map((snapshot) => ({ id: snapshot.id, ...snapshot.data() }));
 };
 
@@ -111,8 +112,18 @@ export const saveLiveMatchSnapshot = async ({ groupId, matchId, liveMatchState }
         updatedAt: serverTimestamp(),
     };
 
-    await setDoc(getLiveMatchRef({ groupId, matchId }), firestorePayload);
-    return denormalizeLiveMatchFromFirestore({ id: matchId, ...normalizedPayload });
+    const ref = getLiveMatchRef({groupId,matchId});
+    return runTransaction(db, async tx => {
+        const [current, finished] = await Promise.all([tx.get(ref),tx.get(doc(db,'groups',groupId,'matches',matchId))]);
+        if (finished.exists()) throw Object.assign(new Error('Partida já encerrada em outro aparelho.'),{code:'match/conflict',remote:null});
+        const revision = current.exists() ? (current.data().revision ?? 0) : null;
+        if (revision !== (liveMatchState.revision ?? null)) {
+            throw Object.assign(new Error('Partida alterada em outro aparelho.'),{code:'match/conflict',remote:current.exists()?denormalizeLiveMatchFromFirestore(current.data()):null});
+        }
+        const nextRevision=(revision ?? 0)+1;
+        tx.set(ref,{...firestorePayload,revision:nextRevision});
+        return denormalizeLiveMatchFromFirestore({id:matchId,...normalizedPayload,revision:nextRevision});
+    });
 };
 
 export const removeLiveMatchSnapshot = async ({ groupId, matchId }) => {

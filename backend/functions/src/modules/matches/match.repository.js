@@ -29,7 +29,7 @@ const getMatch = async (groupId, matchId) => {
 // overwrite each other's changes to `allTeams` (the root cause of teams "disappearing").
 // `updater` receives the CURRENT committed live match (denormalized) or null if it has
 // never been persisted yet, and must return the next live state to write.
-const runLiveMatchTransaction = async ({ groupId, matchId, updater }) => {
+const runLiveMatchTransaction = async ({ groupId, matchId, expectedRevision, updater }) => {
     const ref = getLiveMatchRef(groupId, matchId);
 
     return db.runTransaction(async (transaction) => {
@@ -40,11 +40,13 @@ const runLiveMatchTransaction = async ({ groupId, matchId, updater }) => {
             ? denormalizeLiveMatchFromFirestore({ id: snapshot.id, ...snapshot.data() })
             : null;
 
+        if ((snapshot.exists ? (snapshot.data().revision ?? 0) : null)!==expectedRevision) throw new HttpsError('failed-precondition','Live match changed. Synchronize and try again.');
         const { nextLiveState, result } = await updater(currentLiveMatch);
 
         const normalizedPayload = normalizeLiveMatchForFirestore({
             ...nextLiveState,
             snapshotUpdatedAt: Date.now(),
+            revision: (currentLiveMatch?.revision ?? 0)+1,
             groupId,
             matchId,
         });
@@ -67,15 +69,17 @@ const runLiveMatchTransaction = async ({ groupId, matchId, updater }) => {
 // Uses matchId (the client-generated live match id) as the final match's doc id too,
 // so a retried/duplicate finishMatch call for the same match is idempotent instead of
 // creating a second match record.
-const finishMatchAtomic = async ({ groupId, matchId, payload }) => {
+const finishMatchAtomic = async ({ groupId, matchId, payload, expectedLiveRevision }) => {
     const finalMatchRef = getMatchesCollectionRef(groupId).doc(matchId);
     const liveMatchRef = getLiveMatchRef(groupId, matchId);
 
     return db.runTransaction(async (transaction) => {
-        const existing = await transaction.get(finalMatchRef);
+        const [existing,live] = await Promise.all([transaction.get(finalMatchRef),transaction.get(liveMatchRef)]);
         if (existing.exists) return { ...existing.data(), id: matchId };
+        if(!live.exists || (live.data().revision ?? 0)!==expectedLiveRevision) throw new HttpsError('failed-precondition','Live match changed. Synchronize before finishing.');
         transaction.set(finalMatchRef, {
             ...payload,
+            revision: 0,
             date: admin.firestore.FieldValue.serverTimestamp(),
             updatedAt: admin.firestore.FieldValue.serverTimestamp(),
         }, { merge: true });

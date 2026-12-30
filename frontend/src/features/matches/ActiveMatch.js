@@ -36,6 +36,7 @@ const ActiveMatch = ({
     t,
 }) => {
     const { clock, timeLeft, isPaused, refresh: resumeTimer, restoreClock, toggle: handleTogglePause, addMinute: handleAddMinute, setDuration: handleSetTimer } = useMatchClock(initialDurationSec, visible);
+    const [conflictDraft,setConflictDraft]=useState(null);
     const [score, setScore] = useState({ teamA: 0, teamB: 0 });
     const [playerStats, setPlayerStats] = useState({});
     const [history, setHistory] = useState([]);
@@ -114,6 +115,7 @@ const ActiveMatch = ({
         eventTimeline,
         startedAtRef,
         suspendedRef: finishingRef,
+        onConflict: setConflictDraft,
         timeLeftUpdatedAt: clock.timeLeftUpdatedAt,
         setAllTeams: onTeamsChange,
         setActiveTeamIds: onActiveTeamIdsChange,
@@ -333,14 +335,14 @@ const ActiveMatch = ({
         if (isProcessingAction || finishingRef.current) return;
         setIsProcessingAction(true);
         try {
-            await persistLiveMatchNow({strict:true});
+            const committedState=await persistLiveMatchNow({strict:true});
             const nextState = await runSubstitution({
                 groupId,
                 matchId,
                 fromPlayerId: playerOut.id,
                 toPlayerId: playerIn.id,
                 minute: getCurrentMinuteStamp(),
-                liveMatchState: {
+                liveMatchState: committedState || {
                     groupId,
                     matchId,
                     numberOfTeams,
@@ -358,6 +360,7 @@ const ActiveMatch = ({
             });
 
             if (nextState) {
+                persistLiveMatchNow.acceptCommitted(nextState);
                 onTeamsChange?.(nextState.allTeams);
                 setEventTimeline(nextState.eventTimeline);
                 setPlayerStats(nextState.playerStats);
@@ -380,14 +383,14 @@ const ActiveMatch = ({
         if (isProcessingAction || finishingRef.current) return;
         setIsProcessingAction(true);
         try {
-            await persistLiveMatchNow({strict:true});
+            const committedState=await persistLiveMatchNow({strict:true});
             const nextState = await runTeamSwap({
                 groupId,
                 matchId,
                 playerAId: sourcePlayer.id,
                 playerBId: targetPlayer.id,
                 minute: getCurrentMinuteStamp(),
-                liveMatchState: {
+                liveMatchState: committedState || {
                     groupId,
                     matchId,
                     numberOfTeams,
@@ -405,6 +408,7 @@ const ActiveMatch = ({
             });
 
             if (nextState) {
+                persistLiveMatchNow.acceptCommitted(nextState);
                 onTeamsChange?.(nextState.allTeams);
                 setEventTimeline(nextState.eventTimeline);
                 setPlayerStats(nextState.playerStats);
@@ -471,7 +475,7 @@ const ActiveMatch = ({
         if (isProcessingAction || finishingRef.current) return;
         setIsProcessingAction(true);
         try {
-            await persistLiveMatchNow({strict:true});
+            const committedState=await persistLiveMatchNow({strict:true});
             const result = await addLatePlayer({
                 groupId,
                 matchId,
@@ -480,7 +484,7 @@ const ActiveMatch = ({
                 playerData,
                 targetIndex,
                 minute: getCurrentMinuteStamp(),
-                liveMatchState: {
+                liveMatchState: committedState || {
                     groupId,
                     matchId,
                     numberOfTeams,
@@ -498,6 +502,7 @@ const ActiveMatch = ({
             });
 
             if (result?.liveMatchState) {
+                persistLiveMatchNow.acceptCommitted(result.liveMatchState);
                 onTeamsChange?.(result.liveMatchState.allTeams);
                 setEventTimeline(result.liveMatchState.eventTimeline);
                 setPlayerStats(result.liveMatchState.playerStats);
@@ -517,6 +522,12 @@ const ActiveMatch = ({
     
     return (
         <>
+            {conflictDraft && <div role="alert" className="rounded-xl bg-amber-900/80 text-white p-3 m-2 space-y-2">
+                <strong>{t('Outra pessoa alterou esta partida. Seu rascunho foi preservado neste aparelho.')}</strong>
+                <p>{t('Confira o placar e os eventos locais antes de continuar:')} {conflictDraft.score?.teamA} x {conflictDraft.score?.teamB}</p>
+                <details><summary>{t('Ver rascunho')}</summary><pre className="text-xs whitespace-pre-wrap max-h-48 overflow-auto">{JSON.stringify({score:conflictDraft.score,playerStats:conflictDraft.playerStats,eventTimeline:conflictDraft.eventTimeline},null,2)}</pre></details>
+                <button className="underline" onClick={()=>setConflictDraft(null)}>{t('Entendi')}</button>
+            </div>}
             {actionFeedback && (
                 <div
                     role="status"
@@ -577,18 +588,22 @@ const ActiveMatch = ({
                     if (finishingRef.current || isProcessingAction) return;
                     const finishedAt = new Date().toISOString();
                     const startedAtIso = new Date(startedAtRef.current).toISOString();
-                    const {teams: finalTeams, playerStats: finalStats} = buildFinalMatchParticipants({
-                        teams: teamsInPlay, allTeams: safeAllTeams, events: eventTimeline, playerStats,
-                    });
-                    if (countParticipants(finalTeams) === 0) return;
-                    const finalEvents = deepClone(eventTimeline || []);
-                    const resultsPerPlayer = buildResultsPerPlayer({ teamA: finalTeams.teamA, teamB: finalTeams.teamB, score });
+
                     try {
                     finishingRef.current = true;
-                    await persistLiveMatchNow({strict:true});
+                    const committedState=await persistLiveMatchNow({strict:true});
+                    if(!committedState) throw new Error('Partida ainda não sincronizada.');
+                    const finalScore=committedState.score;
+                    const finalEvents=deepClone(committedState.eventTimeline || []);
+                    const {teams:finalTeams,playerStats:finalStats}=buildFinalMatchParticipants({
+                        teams:getPlayingTeams(committedState),allTeams:committedState.allTeams,events:finalEvents,playerStats:committedState.playerStats,
+                    });
+                    if(countParticipants(finalTeams)===0)throw new Error('Partida sem jogadores.');
+                    const resultsPerPlayer=buildResultsPerPlayer({...finalTeams,score:finalScore});
                     await onMatchEnd({
+                        expectedLiveRevision: committedState?.revision,
                         teams: finalTeams,
-                        score: { ...score },
+                        score: { ...finalScore },
                         playerStats: finalStats,
                         events: finalEvents,
                         notes,

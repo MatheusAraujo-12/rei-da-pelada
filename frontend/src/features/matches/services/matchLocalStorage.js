@@ -42,6 +42,7 @@ export const saveLiveMatchState = (groupId, state) => {
     return setStored(getLiveMatchStateKey(groupId), state);
 };
 
+export const archiveLiveMatchConflict = (groupId, matchId, state) => setStored(`liveMatchConflict-${groupId}-${matchId}-${Date.now()}`, state);
 export const clearLiveMatchState = (groupId) => {
     removeStored(getLiveMatchStateKey(groupId));
 };

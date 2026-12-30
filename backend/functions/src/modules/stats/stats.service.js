@@ -254,6 +254,37 @@ const applyMatchProgression = async ({ data, auth }) => {
     });
 };
 
+const adjustMatchContribution=({record,entry,teamKey,playerId,match,matchId,deleted})=>{
+    const corrected=deleted?entry.before:processMatchPlayerRecord({
+        playerRecord:{selfOverall:entry.before,progression:{matchesPlayed:0}},
+        role:determineRole(entry),teamKey,matchStats:getMatchStats(match.playerStats?.[playerId]),
+        scoreA:Number(match.score?.teamA||0),scoreB:Number(match.score?.teamB||0),
+    }).skills;
+    // Adjust only this match's contribution, preserving later independent activity.
+    const skills=cloneSkills(record.selfOverall);
+    const effective={...(entry.effectiveContribution||{})};
+    for(const key of new Set([...Object.keys(entry.before),...Object.keys(entry.after),...Object.keys(corrected)])){
+        const previously=effective[key]??(Number(entry.after[key]??0)-Number(entry.before[key]??0));
+        const desired=Number(corrected[key]??0)-Number(entry.before[key]??0);
+        const current=Number(skills[key]??0);
+        if(desired!==previously)applyDelta(skills,key,desired-previously);
+        effective[key]=Math.round((previously+Number(skills[key]??0)-current)*100)/100;
+    }
+    const progression={...(record.progression||{})};
+    if(deleted){
+        progression.matchesPlayed=Math.max(0,Number(progression.matchesPlayed||0)-1);
+        if(Array.isArray(progression.processedMatchIds))progression.processedMatchIds=progression.processedMatchIds.filter(id=>id!==matchId);
+    }
+    if(Array.isArray(progression.overallHistory))progression.overallHistory=deleted
+        ?progression.overallHistory.filter(x=>x.matchId!==matchId)
+        :progression.overallHistory.map(x=>x.matchId===matchId?{...x,after:calculateOverall(corrected)}:x);
+    return {entry:{...entry,after:corrected,effectiveContribution:effective},update:{selfOverall:skills,progression}};
+};
+const correctMatch=({data,auth,patch,deleted=false})=>statsRepository.runMatchCorrectionTransaction({
+    groupId:data.groupId,matchId:data.matchId,uid:auth.uid,expectedRevision:data.expectedRevision,
+    patch,deleted,adjust:adjustMatchContribution,
+});
+
 const applyRatingPenalties = async ({ data, auth }) => {
     if (!validateRatingPenaltiesPayload(data)) {
         throw new HttpsError('invalid-argument', 'Missing rating penalties payload.');
@@ -358,11 +389,13 @@ module.exports = {
     applyMatchProgression,
     applyRatingPenalties,
     recalculatePlayerOverall,
+    correctMatch,
     // Exported for unit testing pure logic only; not part of the callable surface.
     _internal: {
         hasProcessedMatch,
         markMatchProcessed,
         processMatchPlayerRecord,
         determineRole,
+        adjustMatchContribution,
     },
 };

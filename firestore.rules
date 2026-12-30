@@ -268,14 +268,16 @@ service cloud.firestore {
 
       match /matches/{matchId} {
         allow read: if isGroupMember(groupId);
-        allow create: if isGroupAdmin(groupId) && !request.resource.data.keys().hasAny(['progressionAppliedAt']);
-        allow update: if isGroupAdmin(groupId) && !changedAny(['progressionAppliedAt']);
-        allow delete: if isGroupAdmin(groupId);
+        // Finished matches and their progression ledger are server-owned.
+        allow create, update, delete: if false;
       }
 
       match /liveMatches/{matchId} {
         allow read: if isGroupMember(groupId);
-        allow create, update: if isGroupAdmin(groupId)
+        allow create: if isGroupAdmin(groupId) && request.resource.data.revision == 1
+          && !exists(/databases/$(database)/documents/groups/$(groupId)/matches/$(matchId));
+        allow update: if isGroupAdmin(groupId) && request.resource.data.revision is int
+          && request.resource.data.revision == resource.data.get('revision',0) + 1
           && !exists(/databases/$(database)/documents/groups/$(groupId)/matches/$(matchId));
         allow delete: if isGroupAdmin(groupId);
       }

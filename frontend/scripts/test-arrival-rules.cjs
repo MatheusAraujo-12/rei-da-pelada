@@ -117,6 +117,29 @@ async function main(){
     assert.equal(skillsAfter.drible,skillsBefore.drible-1);
     assert.equal((await adminDb.doc('players/bia').get()).data().selfOverall.drible,50);
     console.log('PASS: canonical match statistics, concurrent progression idempotency, and transactional rating penalties without modifying unrelated global profiles.');
+    // Revision and final matches: two organizers cannot overwrite stale snapshots.
+    await adminDb.doc(base).update({admins:['admin','ana']});
+    const livePath=base+'/liveMatches/parallel';
+    await setDoc(doc(admin,livePath),{revision:1,score:{teamA:1,teamB:0}});
+    await setDoc(doc(ana,livePath),{revision:2,score:{teamA:1,teamB:1}});
+    await denied(setDoc(doc(admin,livePath),{revision:2,score:{teamA:2,teamB:0}}));
+    assert.equal((await getDoc(doc(admin,livePath))).data().score.teamB,1);
+    await denied(setDoc(doc(admin,base+'/matches/atomic'),{score:{teamA:90,teamB:0}},{merge:true}));
+    // Correction must be atomic, respect edit version and preserve independent penalties.
+    const matchService=require('../../backend/functions/src/modules/matches/match.service');
+    const editPayload={groupId,matchId:'atomic',expectedRevision:0,playerStats:{ana:{goals:2}},score:{teamA:2,teamB:0}};
+    const edits=await Promise.allSettled([matchService.editMatchStats({data:editPayload,auth:{uid:'admin'}}),matchService.editMatchStats({data:editPayload,auth:{uid:'ana'}})]);
+    assert.equal(edits.filter(x=>x.status==='fulfilled').length,1);
+    assert.equal(edits.filter(x=>x.status==='rejected').length,1);
+    assert.equal((await adminDb.doc(base+'/players/ana').get()).data().selfOverall.finalizacao,54);
+    assert.equal((await adminDb.doc('players/ana').get()).data().selfOverall.finalizacao,54);
+    await matchService.deleteMatch({data:{groupId,matchId:'atomic',expectedRevision:1},auth:{uid:'admin'}});
+    const reverted=(await adminDb.doc(base+'/players/ana').get()).data();
+    assert.equal(reverted.selfOverall.finalizacao,50);
+    assert.equal(reverted.progression.matchesPlayed,0);
+    assert((await adminDb.doc(base+'/matches/atomic').get()).data().deletedAt);
+    await assert.rejects(statsService.applyMatchProgression({data:payload,auth:{uid:'admin'}}),e=>e.code==='not-found');
+    console.log('PASS: rejected stale revision, simultaneous edit, reversible progression and deleted match replay.');
     const statsRepo=require('../../backend/functions/src/modules/stats/stats.repository');
     await assert.rejects(statsRepo.runPeerReviewTransaction({groupId,playerId:'bia',uid:'outsider',skills:{drible:90}}),e=>e.code==='permission-denied');
     await assert.rejects(statsRepo.runPeerReviewTransaction({groupId,playerId:'bia',uid:'bia',skills:{drible:90}}),e=>e.code==='permission-denied');

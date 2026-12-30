@@ -50,14 +50,12 @@ describe('matchApi callable fallback policy', () => {
         await expect(matchApi.addLatePlayer({ groupId: 'g1', matchId: 'm1' })).rejects.toThrow('failed-precondition');
     });
 
-    test('editMatchStats falls back to a direct stats update only on transient errors', async () => {
+    test('editMatchStats never bypasses transactional server correction', async () => {
         const { callEditMatchStats } = await import('../repositories/firebaseMatchRepository');
         callEditMatchStats.mockRejectedValue(buildFunctionsError('functions/internal'));
         updateMatchStats.mockResolvedValue({ ok: true });
 
-        const result = await matchApi.editMatchStats({ groupId: 'g1', matchId: 'm1' });
-
-        expect(updateMatchStats).toHaveBeenCalledTimes(1);
-        expect(result).toBeNull();
+        await expect(matchApi.editMatchStats({ groupId: 'g1', matchId: 'm1' })).rejects.toThrow();
+        expect(updateMatchStats).not.toHaveBeenCalled();
     });
 });

@@ -63,7 +63,7 @@ const buildNextLiveState = ({
         numberOfTeams: currentState.numberOfTeams,
     });
 
-    return validateLiveMatchState(buildLiveMatchSnapshot({
+    const next=validateLiveMatchState(buildLiveMatchSnapshot({
         groupId,
         matchId,
         numberOfTeams: currentState.numberOfTeams,
@@ -82,6 +82,7 @@ const buildNextLiveState = ({
         matchId,
         numberOfTeams: currentState.numberOfTeams,
     });
+    return {...next, revision:currentState.revision};
 };
 
 const resolveCurrentState = ({ groupId, matchId, liveMatchState }) => {
@@ -164,7 +165,8 @@ export const substituteFromBench = async ({
 
     if (!callableResult) {
         try {
-            await matchApi.syncLiveMatch({ groupId, matchId, liveMatchState: nextState });
+            const saved=await matchApi.syncLiveMatch({ groupId, matchId, liveMatchState: nextState });
+            if(Number.isInteger(saved?.revision)) nextState.revision=saved.revision;
         } catch (error) {
             throw new Error(`Substituicao nao foi salva (servidor e fallback falharam): ${error.message}`);
         }
@@ -235,7 +237,8 @@ export const swapPlayersBetweenTeams = async ({
 
     if (!callableResult) {
         try {
-            await matchApi.syncLiveMatch({ groupId, matchId, liveMatchState: nextState });
+            const saved=await matchApi.syncLiveMatch({ groupId, matchId, liveMatchState: nextState });
+            if(Number.isInteger(saved?.revision)) nextState.revision=saved.revision;
         } catch (error) {
             throw new Error(`Troca de times nao foi salva (servidor e fallback falharam): ${error.message}`);
         }
@@ -333,7 +336,8 @@ export const addLatePlayer = async ({
 
     if (!callableResult) {
         try {
-            await matchApi.syncLiveMatch({ groupId, matchId, liveMatchState: nextState });
+            const saved=await matchApi.syncLiveMatch({ groupId, matchId, liveMatchState: nextState });
+            if(Number.isInteger(saved?.revision)) nextState.revision=saved.revision;
         } catch (error) {
             throw new Error(`Entrada tardia nao foi salva (servidor e fallback falharam): ${error.message}`);
         }

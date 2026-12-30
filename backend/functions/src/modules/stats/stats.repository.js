@@ -62,6 +62,7 @@ const runMatchProgressionTransaction = ({groupId, matchId, uid, compute}) => db.
         throw new HttpsError('permission-denied','Only organizers can apply progression.');
     }
     const match = matchSnap.data();
+    if (match.deletedAt) throw new HttpsError('not-found','Match deleted.');
     if (match.progressionAppliedAt) return {ok:true, alreadyApplied:true, updatedPlayers:0};
     const participants = new Map();
     for (const teamKey of ['teamA','teamB']) {
@@ -82,15 +83,54 @@ const runMatchProgressionTransaction = ({groupId, matchId, uid, compute}) => db.
         return {playerId,teamKey,groupPlayerRef,globalRef,local:local.exists?local.data():null,global:verifiedMember&&global.exists?global.data():null};
     }));
     let updatedPlayers=0;
+    const progressionLedger=[];
     for (const record of records) {
         if (!record.local) continue;
         const localUpdate=compute(record.local,record.teamKey,match,record.playerId,true);
         if (localUpdate) {tx.update(record.groupPlayerRef,localUpdate);updatedPlayers++;}
         const globalUpdate=record.global&&compute(record.global,record.teamKey,match,record.playerId,false);
         if (globalUpdate) tx.update(record.globalRef,globalUpdate);
+        const applied=(before,after)=>after?{before:before.selfOverall||{},after:after.selfOverall||{},position:before.position||'',detailedPosition:before.detailedPosition||''}:null;
+        progressionLedger.push({playerId:record.playerId,teamKey:record.teamKey,local:applied(record.local,localUpdate),global:applied(record.global,globalUpdate)});
     }
-    tx.update(matchRef,{progressionAppliedAt:admin.firestore.FieldValue.serverTimestamp()});
+    tx.update(matchRef,{progressionAppliedAt:admin.firestore.FieldValue.serverTimestamp(),progressionLedger});
     return {ok:true,updatedPlayers};
+});
+
+// Edits/deletes and adjustment of the exact previously applied contribution are one transaction.
+const runMatchCorrectionTransaction = ({groupId,matchId,uid,expectedRevision,patch,deleted=false,adjust}) => db.runTransaction(async tx=>{
+    const gref=getGroupRef(groupId),ref=gref.collection('matches').doc(matchId);
+    const [g,m]=await Promise.all([tx.get(gref),tx.get(ref)]);
+    if(!g.exists||!m.exists)throw new HttpsError('not-found','Match not found.');
+    const group=g.data(),old=m.data();
+    if(group.createdBy!==uid&&!(group.members?.includes(uid)&&group.admins?.includes(uid)))throw new HttpsError('permission-denied','Organizer required.');
+    if(old.deletedAt) return deleted?{ok:true,alreadyDeleted:true}:Promise.reject(new HttpsError('not-found','Match deleted.'));
+    if((old.revision??0)!==expectedRevision)throw new HttpsError('failed-precondition','Match changed. Reopen the editor.');
+    if(old.progressionAppliedAt&&!Array.isArray(old.progressionLedger))throw new HttpsError('failed-precondition','Legacy match requires progression migration before editing or deleting.');
+    const next={...old,...(patch?patch(old):{})};
+    const ledger=old.progressionLedger||[];
+    const records=await Promise.all(ledger.map(async state=>{
+        const localRef=getGroupPlayerRef(groupId,state.playerId),globalRef=getGlobalPlayerRef(state.playerId);
+        const [local,global]=await Promise.all([state.local?tx.get(localRef):null,state.global?tx.get(globalRef):null]);
+        return {state,localRef,globalRef,local:local?.exists?local.data():null,global:global?.exists?global.data():null};
+    }));
+    const revised=[];
+    for(const {state,localRef,globalRef,local,global} of records){
+        const updated={...state};
+        for(const [key,record,target] of [['local',local,localRef],['global',global,globalRef]]){
+            if(!state[key])continue;
+            if(!record)throw new HttpsError('failed-precondition','Previously affected player is missing; correction did not commit.');
+            const result=adjust({record,entry:state[key],teamKey:state.teamKey,playerId:state.playerId,match:next,matchId,deleted});
+            tx.update(target,result.update);
+            updated[key]=result.entry;
+        }
+        revised.push(updated);
+    }
+    const changes={...(patch?patch(old):{}),revision:(old.revision??0)+1,updatedAt:admin.firestore.FieldValue.serverTimestamp(),editedBy:uid};
+    if(old.progressionAppliedAt)changes.progressionLedger=revised;
+    if(deleted)changes.deletedAt=admin.firestore.FieldValue.serverTimestamp();
+    tx.update(ref,changes);
+    return {ok:true,matchId,revision:changes.revision};
 });
 
 const runRatingPenaltiesTransaction = ({groupId,sessionId,uid,compute}) => db.runTransaction(async tx => {
@@ -149,6 +189,7 @@ module.exports = {
     updateGroupPlayer,
     updateGlobalPlayer,
     runMatchProgressionTransaction,
+    runMatchCorrectionTransaction,
     runRatingPenaltiesTransaction,
     runPeerReviewTransaction,
 };

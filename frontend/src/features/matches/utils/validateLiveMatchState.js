@@ -49,6 +49,7 @@ export const validateLiveMatchState = (state, options = {}) => {
     const normalized = {
         matchId: sourceState.matchId || options.matchId || null,
         groupId: sourceState.groupId || options.groupId || null,
+        revision: Number.isInteger(sourceState.revision) ? sourceState.revision : null,
         numberOfTeams,
         activeTeamIds: normalizeActiveTeamIds(sourceState.activeTeamIds ?? options.activeTeamIds, numberOfTeams),
         benchIndex: rebuiltState.benchIndex,

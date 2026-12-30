@@ -1,6 +1,7 @@
 const { HttpsError } = require('firebase-functions/v2/https');
 
 const matchRepository = require('./match.repository');
+const {correctMatch}=require('../stats/stats.service');
 const { denormalizeLiveMatchFromFirestore } = require('./match.live-state');
 const { validateEditMatchPayload, validateMatchPayload } = require('./match.validators');
 
@@ -223,6 +224,7 @@ const substitutePlayer = async ({ data, auth }) => {
     const transactionResult = await matchRepository.runLiveMatchTransaction({
         groupId: data.groupId,
         matchId: data.matchId,
+        expectedRevision: data.liveMatchState?.revision ?? null,
         updater: async (currentLiveMatch) => {
             const liveState = resolveLiveStateForUpdate(currentLiveMatch, data);
             const teams = cloneTeams(liveState.allTeams || liveState.teams || []);
@@ -280,6 +282,7 @@ const swapPlayersBetweenTeams = async ({ data, auth }) => {
     const transactionResult = await matchRepository.runLiveMatchTransaction({
         groupId: data.groupId,
         matchId: data.matchId,
+        expectedRevision: data.liveMatchState?.revision ?? null,
         updater: async (currentLiveMatch) => {
             const liveState = resolveLiveStateForUpdate(currentLiveMatch, data);
             const teams = cloneTeams(liveState.allTeams || liveState.teams || []);
@@ -352,6 +355,7 @@ const addLatePlayer = async ({ data, auth }) => {
     const transactionResult = await matchRepository.runLiveMatchTransaction({
         groupId: data.groupId,
         matchId: data.matchId,
+        expectedRevision: data.liveMatchState?.revision ?? null,
         updater: async (currentLiveMatch) => {
             const liveState = resolveLiveStateForUpdate(currentLiveMatch, data);
             const activeTeamIds = normalizeActiveTeamIds(liveState.activeTeamIds, liveState.numberOfTeams);
@@ -412,11 +416,13 @@ const finishMatch = async ({ data, auth }) => {
         throw new HttpsError('invalid-argument', 'Missing match data to finish.');
     }
 
+    const {expectedLiveRevision,...finalData}=matchData;
     const savedMatch = await matchRepository.finishMatchAtomic({
+        expectedLiveRevision,
         groupId: data.groupId,
         matchId: data.matchId,
         payload: {
-            ...matchData,
+            ...finalData,
             playerStats: normalizePlayerStats(matchData.playerStats, matchData),
             editedBy: auth.uid,
             finishedAt: matchData.endedAt || new Date().toISOString(),
@@ -436,11 +442,8 @@ const editMatchStats = async ({ data, auth }) => {
     }
 
     await ensureGroupAdmin({ groupId: data.groupId, uid: auth.uid });
-    const existingMatch = await matchRepository.getMatch(data.groupId, data.matchId);
-    if (!existingMatch) {
-        throw new HttpsError('not-found', 'Match not found.');
-    }
-
+    if(!Number.isInteger(data.expectedRevision)||data.expectedRevision<0)throw new HttpsError('invalid-argument','Revision required.');
+    return correctMatch({data,auth,patch:existingMatch=>{
     const playerStats = normalizePlayerStats(data.playerStats || existingMatch.playerStats, existingMatch);
     const score = data.score
         ? { teamA: nonNegativeInt(data.score.teamA), teamB: nonNegativeInt(data.score.teamB) }
@@ -455,17 +458,14 @@ const editMatchStats = async ({ data, auth }) => {
         updatedAt: new Date().toISOString(),
     };
 
-    await matchRepository.updateMatch({
-        groupId: data.groupId,
-        matchId: data.matchId,
-        payload,
-    });
+    return payload;
+    }});
+};
 
-    return {
-        ok: true,
-        matchId: data.matchId,
-        ...payload,
-    };
+const deleteMatch=async({data,auth})=>{
+    if(!validateEditMatchPayload(data)||!Number.isInteger(data.expectedRevision)||data.expectedRevision<0)throw new HttpsError('invalid-argument','Invalid deletion.');
+    await ensureGroupAdmin({groupId:data.groupId,uid:auth.uid});
+    return correctMatch({data,auth,deleted:true});
 };
 
 module.exports = {
@@ -474,6 +474,7 @@ module.exports = {
     addLatePlayer,
     finishMatch,
     editMatchStats,
+    deleteMatch,
     // Exported for unit testing pure logic only; not part of the callable surface.
     _internal: {
         normalizePlayerStats,

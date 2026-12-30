@@ -11,7 +11,6 @@ import {
     saveLiveMatchSnapshot,
     subscribeToLiveMatch,
     subscribeToMatches,
-    updateMatchStats,
 } from '../repositories/firebaseMatchRepository';
 import { normalizeLiveMatchForFirestore } from '../../features/matches/utils/liveMatchFirestore';
 
@@ -42,6 +41,7 @@ const BUSINESS_REJECTION_CODES = new Set([
     'functions/not-found',
     'functions/already-exists',
     'functions/resource-exhausted',
+    'functions/aborted',
 ]);
 
 const isBusinessRejection = (error) => BUSINESS_REJECTION_CODES.has(error?.code);
@@ -62,12 +62,7 @@ const callCallableWithFallback = async (name, callable, payload, fallback) => {
     }
 };
 
-export const editMatchStats = (payload) => callCallableWithFallback(
-    'editMatchStats',
-    callEditMatchStats,
-    payload,
-    () => updateMatchStats(payload),
-);
+export const editMatchStats = (payload) => callEditMatchStats(normalizeCallablePayload(payload));
 
 export const addLatePlayer = (payload) => callCallableWithFallback('addLatePlayer', callAddLatePlayer, payload);
 
@@ -79,4 +74,4 @@ export const swapPlayersBetweenTeams = (payload) => callCallableWithFallback(
     payload,
 );
 
-export const finishLiveMatch = (payload) => callCallableWithFallback('finishMatch', callFinishMatch, payload);
+export const finishLiveMatch = (payload) => callFinishMatch(normalizeCallablePayload(payload));

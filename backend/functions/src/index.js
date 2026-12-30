@@ -2,6 +2,7 @@ const applyMatchProgression = require('./callable/applyMatchProgression');
 const applyRatingPenalties = require('./callable/applyRatingPenalties');
 const addLatePlayer = require('./callable/addLatePlayer');
 const editMatchStats = require('./callable/editMatchStats');
+const deleteMatch=require('./callable/deleteMatch');
 const finishMatch = require('./callable/finishMatch');
 const recalculatePlayerOverall = require('./callable/recalculatePlayerOverall');
 const substitutePlayer = require('./callable/substitutePlayer');
@@ -14,6 +15,7 @@ module.exports = {
     applyMatchProgression,
     applyRatingPenalties,
     editMatchStats,
+    deleteMatch,
     finishMatch,
     recalculatePlayerOverall,
     substitutePlayer,

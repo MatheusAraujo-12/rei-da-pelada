@@ -219,6 +219,7 @@ export const useAppActions = ({ state, setters, t }) => {
             await matchApi.editMatchStats({
                 groupId: state.activeGroupId,
                 matchId,
+                expectedRevision: state.editingMatch?.revision ?? 0,
                 playerStats,
                 score,
                 cards,
@@ -255,6 +256,7 @@ export const useAppActions = ({ state, setters, t }) => {
         const result = liveMatchId ? await matchApi.finishLiveMatch({
             groupId: state.activeGroupId, matchId: liveMatchId, matchData,
         }) : null;
+        if (liveMatchId && !result?.match) throw new Error("Partida não confirmada pelo servidor.");
         const savedMatch = result?.match || await matchApi.createMatch({
             groupId: state.activeGroupId, matchId: liveMatchId, matchData,
         });

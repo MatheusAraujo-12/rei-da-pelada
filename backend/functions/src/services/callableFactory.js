@@ -2,6 +2,7 @@ const { HttpsError, onCall } = require('firebase-functions/v2/https');
 
 const DEFAULT_ALLOWED_ORIGINS = [
     'https://reidapelada.netlify.app',
+    'https://localhost', // Capacitor Android WebView
     'http://localhost:3000',
     'http://localhost:3001',
     'http://localhost:5173',

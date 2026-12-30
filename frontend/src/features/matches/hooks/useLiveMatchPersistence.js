@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import * as matchApi from '../../../services/api/matchApi';
-import { loadLiveMatchState, saveLiveMatchState } from '../services/matchLocalStorage';
+import { loadLiveMatchState, saveLiveMatchState, archiveLiveMatchConflict } from '../services/matchLocalStorage';
 import { getLiveMatchPersistenceSignature as signature } from '../utils/liveMatchFirestore';
 import { buildLiveMatchSnapshot } from '../utils/liveMatchState';
 import validateLiveMatchState from '../utils/validateLiveMatchState';
@@ -9,7 +9,7 @@ export const useLiveMatchPersistence = ({
     groupId, matchId, allTeams, numberOfTeams, activeTeamIds, timeLeft, isPaused,
     score, playerStats, history, eventTimeline, startedAtRef, timeLeftUpdatedAt,
     setAllTeams, setActiveTeamIds, restoreClock, setScore, setPlayerStats, setHistory, setEventTimeline,
-    suspendedRef,
+    suspendedRef, onConflict,
 }) => {
     const latest = useRef(null);
     const hydrated = useRef(false);
@@ -17,6 +17,8 @@ export const useLiveMatchPersistence = ({
     const ready = useRef(false);
     const writing = useRef(null);
     const enabled = useRef(true);
+    const onConflictRef=useRef(onConflict);
+    onConflictRef.current=onConflict;
 
     const options = { groupId, matchId, numberOfTeams, activeTeamIds, fallbackTeams: allTeams, initialDurationSec: timeLeft, preserveClockAnchor: true };
     const optionsRef = useRef(options);
@@ -42,7 +44,7 @@ export const useLiveMatchPersistence = ({
         const raw = loadLiveMatchState(groupId);
         const state = validateLiveMatchState(raw, optionsRef.current);
         if (state?.isValid) {
-            latest.current = {...state, localPending: raw.localPending !== false, initialCandidate: raw.initialCandidate===true, snapshotUpdatedAt: raw.snapshotUpdatedAt || 0};
+            latest.current = {...state, localPending: raw.localPending !== false, initialCandidate: raw.initialCandidate===true, revision: raw.revision ?? null, snapshotUpdatedAt: raw.snapshotUpdatedAt || 0};
             apply(state);
         }
     }, [groupId, apply]);
@@ -61,7 +63,7 @@ export const useLiveMatchPersistence = ({
             restoring.current = null;
         }
         if (latest.current && signature(latest.current) === nextSignature) return;
-        latest.current = {...snapshot, localPending: true, initialCandidate: !latest.current, snapshotUpdatedAt: Math.max(Date.now(), (latest.current?.snapshotUpdatedAt || 0)+1)};
+        latest.current = {...snapshot, revision: latest.current?.revision ?? null, localPending: true, initialCandidate: !latest.current, snapshotUpdatedAt: Math.max(Date.now(), (latest.current?.snapshotUpdatedAt || 0)+1)};
         saveLiveMatchState(groupId, latest.current);
     }, [groupId, matchId, allTeams, numberOfTeams, activeTeamIds, timeLeft, timeLeftUpdatedAt, isPaused,
         score, playerStats, history, eventTimeline, startedAtRef, suspendedRef]);
@@ -73,11 +75,15 @@ export const useLiveMatchPersistence = ({
             writing.current = (async () => {
                 while (enabled.current && (strict || !suspendedRef?.current) && latest.current?.localPending) {
                     const snapshot = latest.current;
-                    await matchApi.syncLiveMatch({groupId, matchId, liveMatchState: snapshot});
+                    const committed = await matchApi.syncLiveMatch({groupId, matchId, liveMatchState: snapshot});
+                    const revision=committed?.revision ?? snapshot.revision;
                     if (latest.current === snapshot && enabled.current) {
-                        latest.current = {...snapshot, localPending: false, initialCandidate:false};
+                        latest.current = {...snapshot, revision, localPending: false, initialCandidate:false};
                         const stored = loadLiveMatchState(groupId);
                         if (stored?.matchId===matchId && stored.snapshotUpdatedAt===snapshot.snapshotUpdatedAt && signature(stored)===signature(snapshot)) saveLiveMatchState(groupId, latest.current);
+                    } else if (latest.current && enabled.current) {
+                        latest.current={...latest.current,revision};
+                        saveLiveMatchState(groupId,latest.current);
                     }
                 }
             })().finally(() => { writing.current = null; });
@@ -85,11 +91,21 @@ export const useLiveMatchPersistence = ({
         try { await writing.current; }
         catch (error) {
             console.error('Falha ao sincronizar partida; rascunho local preservado:', error);
+            if(error?.code==='match/conflict' && latest.current?.localPending){
+                const draft=latest.current, remote=validateLiveMatchState(error.remote,optionsRef.current);
+                if(remote?.isValid && archiveLiveMatchConflict(groupId,matchId,draft)){
+                    latest.current={...remote,revision:error.remote.revision ?? 0,localPending:false,snapshotUpdatedAt:error.remote.snapshotUpdatedAt||0};
+                    saveLiveMatchState(groupId,latest.current);
+                    apply(remote);
+                }
+                onConflictRef.current?.(draft,error.remote);
+            }
             if (strict) throw error;
             return;
         }
         } while (strict && enabled.current && latest.current?.localPending);
-    }, [groupId, matchId, suspendedRef]);
+        return latest.current;
+    }, [groupId, matchId, suspendedRef, apply]);
 
     useEffect(() => {
         enabled.current = true;
@@ -105,14 +121,20 @@ export const useLiveMatchPersistence = ({
                 const state = validateLiveMatchState(remote, optionsRef.current);
                 if (!state?.isValid) return;
                 const current = latest.current;
-                if (current && signature(current) === signature(state)) return;
+                if (current && signature(current) === signature(state)) {
+                    if(!current.localPending && (remote.revision ?? 0) >= (current.revision ?? 0)){
+                        latest.current={...current,revision:remote.revision ?? 0};
+                        saveLiveMatchState(groupId,latest.current);
+                    }
+                    return;
+                }
                 // An acknowledgement or initial cached document must not undo
                 // an unsent local action. Commands flush first and return the
                 // committed server state.
                 if (current?.localPending && !current.initialCandidate) { void flush(); return; }
                 const stamp = Number(remote.snapshotUpdatedAt || 0);
-                if (!current?.initialCandidate && current?.snapshotUpdatedAt && stamp < current.snapshotUpdatedAt) return;
-                latest.current = {...state, localPending: false, snapshotUpdatedAt: stamp};
+                if (!current?.initialCandidate && (remote.revision ?? 0) < (current?.revision ?? 0)) return;
+                latest.current = {...state, revision:remote.revision ?? 0, localPending: false, snapshotUpdatedAt: stamp};
                 saveLiveMatchState(groupId, latest.current);
                 apply(state);
             },
@@ -135,6 +157,15 @@ export const useLiveMatchPersistence = ({
         return ()=>{window.removeEventListener('online',onOnline);window.removeEventListener('focus',onOnline);window.removeEventListener('pageshow',onOnline);document.removeEventListener('visibilitychange',onVisible);};
     }, [flush]);
 
+    // Command results already committed by the server must not be written as a fresh snapshot.
+    flush.acceptCommitted = raw => {
+        const state=validateLiveMatchState(raw,optionsRef.current);
+        if(!state?.isValid || !Number.isInteger(raw.revision)) return;
+        if((latest.current?.revision ?? 0)>raw.revision) return;
+        latest.current={...state,revision:raw.revision,localPending:false,initialCandidate:false,snapshotUpdatedAt:raw.snapshotUpdatedAt||0};
+        saveLiveMatchState(groupId,latest.current);
+        apply(state);
+    };
     return flush;
 };
 export default useLiveMatchPersistence;
