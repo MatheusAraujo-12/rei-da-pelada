@@ -6,7 +6,7 @@ import {rankByMetric,RANKING_METRICS} from './hallOfFameStats';
 const initials = name => (name || '?').trim().split(/\s+/).slice(0,2).map(word=>word[0]).join('').toUpperCase();
 const award = (day,key) => ({
     ...RANKING_METRICS.find(metric=>metric.key===key),
-    winners:rankByMetric(day.players,key).filter(player=>player.rank===1),
+    winners:rankByMetric(day.players,key).slice(0,1),
 });
 
 function AwardSlot({item}) {
@@ -20,13 +20,11 @@ function AwardSlot({item}) {
                 <strong>{p.name}</strong><small>{p.value} {tr(item.unit)}</small><small className="rdp-formation-position">{tr(p.position)}</small>
             </div>)}
         </div> : <small className="rdp-formation-empty">{tr("Sem registros")}</small>}
-        {item.winners.length>1&&<span className="rdp-tie">{tr("Empate")}</span>}
     </div>;
 }
 
 async function drawShareImage({attack, midfield, keeper, low, date, groupName,tr}) {
-    // Keep the same fixed positions as the on-screen formation. Ties grow
-    // vertically, never pushing other awards away from their assigned slots.
+    // Keep the same fixed positions as the on-screen formation, one winner per award.
     const W=1080, pad=50, center=W/2, colWidth=285;
     const heightFor=items=>82+Math.max(...items.map(a=>Math.max(1,a.winners.length)))*198;
     const heights=[heightFor([attack]),heightFor(midfield),heightFor([keeper,low])];
@@ -60,7 +58,6 @@ async function drawShareImage({attack, midfield, keeper, low, date, groupName,tr
     const drawSlot=(item,x,y,w,negative=false)=>{
         const accent=negative?'#f2b78b':'#f6cb58';
         txt(tr(item.award),x,y+37,31,accent,'900','center',w-10);
-        if(item.winners.length>1)txt(tr('Empate'),x,y+61,18,accent,'600');
         if(!item.winners.length){txt(tr('Sem registros'),x,y+122,22,'#c4d3c7','600','center',w-16);return;}
         item.winners.forEach((p,j)=>{
             const cardY=y+74+j*198;
@@ -80,7 +77,7 @@ async function drawShareImage({attack, midfield, keeper, low, date, groupName,tr
     y+=heights[1];
     drawSlot(keeper,center,y,colWidth);
     drawSlot(low,W-pad-140,y,256,true);
-    txt(tr('Destaques por fundamento • Empates preservados'),center,canvas.height-27,20,'#b0c5b7');
+    txt(tr('Desempate: vitórias; Bola Murcha: derrotas.'),center,canvas.height-27,20,'#b0c5b7');
     return canvas.toDataURL('image/png');
 }
 export default function AwardFormation({day,date,groupName}) {
@@ -123,6 +120,7 @@ export default function AwardFormation({day,date,groupName}) {
             </div>
         </div>
         <div className="rdp-formation-share">
+            <p className="text-xs text-gray-400">{tr("Desempate: vitórias; Bola Murcha: derrotas.")}</p>
             <p className="text-xs text-gray-400">{tr("Um jogador pode aparecer em mais de uma conquista.")}</p>
             <button type="button" onClick={share} disabled={busy} className="rdp-primary"><LucideShare2 size={19}/>{busy?tr("Preparando…"):tr("Compartilhar escalação")}</button>
             {status&&<p role="status" className="text-xs text-yellow-200">{tr(status)}</p>}

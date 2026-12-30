@@ -34,6 +34,20 @@ test('destaques exibem a última pelada concluída e permitem selecionar outra d
     expect(within(awards).queryByText('Pedro')).not.toBeInTheDocument();
 });
 
+test('formação do Hall exibe apenas um jogador por conquista após aplicar o desempate',()=>{
+    const stats={a:{goals:2,assists:1,tackles:1,saves:1,failures:1},b:{goals:2,assists:1,tackles:1,saves:1,failures:1}};
+    const first={...match,id:'first',score:{teamA:0,teamB:1},playerStats:stats};
+    const second={...match,id:'second',score:{teamA:0,teamB:1},playerStats:{}};
+    render(<HallOfFame matches={[first,second]} players={[]} sessions={[{id:'pelada',date:match.date,matchIds:['first','second']}]}/>);
+    const region=within(screen.getByRole('region',{name:'Destaques da pelada'}));
+    for(const label of ['Artilheiro','Garçom','Xerifão','Paredão','Bola Murcha']) {
+        const slot=region.getByText(label).closest('.rdp-formation-slot');
+        expect(slot.querySelectorAll('.rdp-formation-player')).toHaveLength(1);
+        expect(within(slot).getByText(label==='Bola Murcha'?'João':'Pedro')).toBeInTheDocument();
+    }
+    expect(region.queryByText('Empate')).not.toBeInTheDocument();
+});
+
 test('salva gols contra de jogador histórico e mantém placar manual até confirmação', async()=>{
     const save=vi.fn().mockResolvedValue(undefined);
     render(<EditMatchModal isOpen match={match} players={[]} onSave={save} onClose={()=>{}}/>);

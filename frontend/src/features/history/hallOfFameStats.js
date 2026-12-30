@@ -46,6 +46,21 @@ export const filterMatchesByPeriod = (matches = [], period, now = new Date()) =>
 
 const safeCount = value => Number.isFinite(Number(value)) ? Math.max(0, Math.floor(Number(value))) : 0;
 
+// The saved result includes substitutions and swaps. For older matches without
+// that map, infer results only from a known side and a valid recorded score.
+const matchOutcomes = (match, verified) => {
+    const saved = match.resultsPerPlayer;
+    if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+        return Object.entries(saved).filter(([id, result]) => verified.has(id) && ['win','loss','draw'].includes(result));
+    }
+    const rawA = match.score?.teamA, rawB = match.score?.teamB;
+    const a = Number(rawA), b = Number(rawB);
+    if (rawA == null || rawB == null || !Number.isFinite(a) || !Number.isFinite(b)) return [];
+    const sides = ['teamA','teamB'].map(key => new Set((match.teams?.[key] || []).filter(p => p?.id != null).map(p => String(p.id))));
+    return sides.flatMap((ids, index) => [...ids].filter(id => verified.has(id) && !sides[1-index].has(id)).map(id => [id,
+        a === b ? 'draw' : (index === 0 ? a > b : b > a) ? 'win' : 'loss']));
+};
+
 export const aggregateRankings = (players = [], matches = []) => {
     const profiles = new Map(players.filter(p => p?.id != null).map(p => [String(p.id), p]));
     const totals = new Map();
@@ -57,6 +72,7 @@ export const aggregateRankings = (players = [], matches = []) => {
                 id, name: profile.name || stats?.playerName || stats?.name || 'Jogador',
                 photoURL: profile.photoURL || profile.avatarURL || stats?.photoURL || null,
                 position: profile.position || profile.detailedPosition || stats?.position || '',
+                wins: 0, losses: 0,
                 ...Object.fromEntries(RANKING_METRICS.map(metric => [metric.key, 0])),
             });
         }
@@ -70,6 +86,13 @@ export const aggregateRankings = (players = [], matches = []) => {
         const participants = new Map([...(match.teams?.teamA || []), ...(match.teams?.teamB || [])].filter(p => p?.id != null).map(p => [String(p.id), p]));
         const fullRoster = Boolean(match.teams?.teamA?.length && match.teams?.teamB?.length);
         const verified = new Set(getEditableMatchPlayers(match, players).map(player => player.id));
+        for (const [id, outcome] of matchOutcomes(match, verified)) {
+            if (outcome === 'draw') continue;
+            const field = outcome === 'win' ? 'wins' : 'losses';
+            const stats = match.playerStats?.[id];
+            ensure(totals, id, stats, participants)[field]++;
+            ensure(days.get(key), id, stats, participants)[field]++;
+        }
         for (const [id, stats] of Object.entries(match.playerStats || {})) {
             if (fullRoster && !verified.has(id)) continue;
             if (!fullRoster && !verified.has(id) && !profiles.has(id)) continue;
@@ -104,13 +127,8 @@ export const aggregatePeladaAwards = (players=[],matches=[],sessions=[]) => {
 
 export const rankByMetric = (players = [], key) => {
     if (!RANKING_METRICS.some(metric => metric.key === key)) return [];
-    let lastValue = null;
-    let rank = 0;
+    const tieBreaker = key === 'failures' ? 'losses' : 'wins';
     return players.filter(player => player[key] > 0)
-        .sort((a, b) => b[key] - a[key] || a.name.localeCompare(b.name) || a.id.localeCompare(b.id))
-        .map((player, index) => {
-            if (player[key] !== lastValue) rank = index + 1;
-            lastValue = player[key];
-            return {...player, rank, value: player[key]};
-        });
+        .sort((a, b) => b[key] - a[key] || safeCount(b[tieBreaker]) - safeCount(a[tieBreaker]) || a.name.localeCompare(b.name, 'pt-BR') || String(a.id).localeCompare(String(b.id)))
+        .map((player, index) => ({...player, rank: index + 1, value: player[key]}));
 };

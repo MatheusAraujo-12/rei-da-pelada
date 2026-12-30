@@ -1035,6 +1035,11 @@ export const uiTranslations = [
     "A player can win more than one award.",
     "Un jugador puede aparecer en más de un logro."
   ],
+    [
+        "Desempate: vitórias; Bola Murcha: derrotas.",
+        "Tiebreaker: wins; Worst Player: losses.",
+        "Desempate: victorias; peor jugador: derrotas."
+    ],
   [
     "Preparando…",
     "Preparing…",
