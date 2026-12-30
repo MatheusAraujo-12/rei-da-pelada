@@ -1,6 +1,6 @@
 import {showAppAlert} from '../components/AppNoticeHost';
 import {useEffect} from 'react';
-import {rememberProgression,pendingProgressionIds,retryProgression} from '../features/matches/services/progressionRetry';
+import {startPersistedMatchProgression,pendingProgressionIds,retryProgression} from '../features/matches/services/progressionRetry';
 import { buildResultsPerPlayer } from '../features/matches/utils/matchTransformers';
 import { APP_VIEWS } from '../app/views';
 import * as authApi from '../services/api/authApi';
@@ -261,13 +261,10 @@ export const useAppActions = ({ state, setters, t }) => {
             groupId: state.activeGroupId, matchId: liveMatchId, matchData,
         });
         // Progression is only applied to a persisted match, with an idempotency key.
-        const queued=rememberProgression(state.activeGroupId,savedMatch.id);
-        try {
-            await retryProgression(state.activeGroupId,savedMatch.id,statsApi.applyMatchProgression);
-        } catch (error) {
-            console.error('Falha ao aplicar evolução dos jogadores:', error);
+        await startPersistedMatchProgression(state.activeGroupId,savedMatch.id,statsApi.applyMatchProgression,(error,queued) => {
+            console.error('Falha ao aplicar evolucao dos jogadores:', error);
             showAppAlert(t(queued?'Partida salva. A evolução dos jogadores será sincronizada ao reconectar.':'Partida salva, mas a evolução dos jogadores não foi sincronizada.'));
-        }
+        });
         return savedMatch;
     };
     const handleSessionEnd = async (sessionData) => {

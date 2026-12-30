@@ -236,7 +236,7 @@ const ActiveMatch = ({
         if (!['goals','ownGoals','assists','dribbles','tackles','saves','failures','yellowCards','redCards'].includes(statToUpdate)) return;
 
         const actionId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-        setHistory(prev => [...prev, { actionId, score: { ...score }, playerStats: deepClone(playerStats) }]);
+        setHistory(prev => [...prev, { actionId, score: { ...score }, playerStats }]);
 
         setPlayerStats(prev => {
             const newPlayerStats = { ...prev };

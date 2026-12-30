@@ -29,9 +29,12 @@ export const useMatchClock=(duration,visible=true)=>{
     // rather than interval executions, is the source of truth.
     useEffect(()=>{
         if(!visible||!pageVisible||isPaused)return;
-        const id=setInterval(refresh,250);
+        const id=setInterval(()=>setNow(previous=>{
+            const stamp=Date.now();
+            return getRemainingSeconds(clock, previous)===getRemainingSeconds(clock, stamp)?previous:stamp;
+        }),250);
         return ()=>clearInterval(id);
-    },[visible,pageVisible,isPaused,refresh]);
+    },[visible,pageVisible,isPaused,clock]);
 
     const restoreClock=useCallback(state=>{
         if(!Number.isFinite(state?.timeLeft)||!Number.isFinite(state?.timeLeftUpdatedAt))return;

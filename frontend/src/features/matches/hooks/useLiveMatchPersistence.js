@@ -12,6 +12,7 @@ export const useLiveMatchPersistence = ({
     suspendedRef, onConflict,
 }) => {
     const latest = useRef(null);
+    const latestSignature = useRef(null);
     const hydrated = useRef(false);
     const restoring = useRef(null);
     const ready = useRef(false);
@@ -45,6 +46,7 @@ export const useLiveMatchPersistence = ({
         const state = validateLiveMatchState(raw, optionsRef.current);
         if (state?.isValid) {
             latest.current = {...state, localPending: raw.localPending !== false, initialCandidate: raw.initialCandidate===true, revision: raw.revision ?? null, snapshotUpdatedAt: raw.snapshotUpdatedAt || 0};
+            latestSignature.current = signature(state);
             apply(state);
         }
     }, [groupId, apply]);
@@ -62,8 +64,9 @@ export const useLiveMatchPersistence = ({
             if (nextSignature !== restoring.current) return;
             restoring.current = null;
         }
-        if (latest.current && signature(latest.current) === nextSignature) return;
+        if (latest.current && latestSignature.current === nextSignature) return;
         latest.current = {...snapshot, revision: latest.current?.revision ?? null, localPending: true, initialCandidate: !latest.current, snapshotUpdatedAt: Math.max(Date.now(), (latest.current?.snapshotUpdatedAt || 0)+1)};
+        latestSignature.current = nextSignature;
         saveLiveMatchState(groupId, latest.current);
     }, [groupId, matchId, allTeams, numberOfTeams, activeTeamIds, timeLeft, timeLeftUpdatedAt, isPaused,
         score, playerStats, history, eventTimeline, startedAtRef, suspendedRef]);
@@ -75,12 +78,13 @@ export const useLiveMatchPersistence = ({
             writing.current = (async () => {
                 while (enabled.current && (strict || !suspendedRef?.current) && latest.current?.localPending) {
                     const snapshot = latest.current;
+                    const snapshotSignature = latestSignature.current;
                     const committed = await matchApi.syncLiveMatch({groupId, matchId, liveMatchState: snapshot});
                     const revision=committed?.revision ?? snapshot.revision;
                     if (latest.current === snapshot && enabled.current) {
                         latest.current = {...snapshot, revision, localPending: false, initialCandidate:false};
                         const stored = loadLiveMatchState(groupId);
-                        if (stored?.matchId===matchId && stored.snapshotUpdatedAt===snapshot.snapshotUpdatedAt && signature(stored)===signature(snapshot)) saveLiveMatchState(groupId, latest.current);
+                        if (stored?.matchId===matchId && stored.snapshotUpdatedAt===snapshot.snapshotUpdatedAt && signature(stored)===snapshotSignature) saveLiveMatchState(groupId, latest.current);
                     } else if (latest.current && enabled.current) {
                         latest.current={...latest.current,revision};
                         saveLiveMatchState(groupId,latest.current);
@@ -96,6 +100,7 @@ export const useLiveMatchPersistence = ({
                 if(remote?.isValid && archiveLiveMatchConflict(groupId,matchId,draft)){
                     latest.current={...remote,revision:error.remote.revision ?? 0,localPending:false,snapshotUpdatedAt:error.remote.snapshotUpdatedAt||0};
                     saveLiveMatchState(groupId,latest.current);
+                    latestSignature.current = signature(remote);
                     apply(remote);
                 }
                 onConflictRef.current?.(draft,error.remote);
@@ -121,8 +126,9 @@ export const useLiveMatchPersistence = ({
                 const state = validateLiveMatchState(remote, optionsRef.current);
                 if (!state?.isValid) return;
                 const current = latest.current;
-                if (current && signature(current) === signature(state)) {
-                    if(!current.localPending && (remote.revision ?? 0) >= (current.revision ?? 0)){
+                const remoteSignature = signature(state);
+                if (current && latestSignature.current === remoteSignature) {
+                    if(!current.localPending && (remote.revision ?? 0) > (current.revision ?? 0)){
                         latest.current={...current,revision:remote.revision ?? 0};
                         saveLiveMatchState(groupId,latest.current);
                     }
@@ -135,6 +141,7 @@ export const useLiveMatchPersistence = ({
                 const stamp = Number(remote.snapshotUpdatedAt || 0);
                 if (!current?.initialCandidate && (remote.revision ?? 0) < (current?.revision ?? 0)) return;
                 latest.current = {...state, revision:remote.revision ?? 0, localPending: false, snapshotUpdatedAt: stamp};
+                latestSignature.current = remoteSignature;
                 saveLiveMatchState(groupId, latest.current);
                 apply(state);
             },
@@ -163,6 +170,7 @@ export const useLiveMatchPersistence = ({
         if(!state?.isValid || !Number.isInteger(raw.revision)) return;
         if((latest.current?.revision ?? 0)>raw.revision) return;
         latest.current={...state,revision:raw.revision,localPending:false,initialCandidate:false,snapshotUpdatedAt:raw.snapshotUpdatedAt||0};
+        latestSignature.current = signature(state);
         saveLiveMatchState(groupId,latest.current);
         apply(state);
     };
