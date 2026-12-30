@@ -231,95 +231,27 @@ const applyMatchProgression = async ({ data, auth }) => {
 
     await ensureGroupAccess({ groupId: data.groupId, uid: auth.uid, requireAdmin: true });
 
-    const { matchData } = data;
-    const matchId = data.matchId || matchData?.id || null;
-    if (!matchData?.teams) {
-        return { ok: true, updatedPlayers: 0 };
-    }
-
-    const playerMap = new Map();
-    const collectPlayers = (list = [], teamKey) => {
-        (Array.isArray(list) ? list : []).forEach((player) => {
-            if (player?.id) playerMap.set(player.id, { teamKey });
-        });
-    };
-
-    collectPlayers(matchData.teams.teamA, 'teamA');
-    collectPlayers(matchData.teams.teamB, 'teamB');
-    if (playerMap.size === 0) return { ok: true, updatedPlayers: 0 };
-
-    const scoreA = Number(matchData.score?.teamA || 0);
-    const scoreB = Number(matchData.score?.teamB || 0);
-    let updatedPlayers = 0;
-
-    await Promise.all(Array.from(playerMap.entries()).map(async ([playerId, info]) => {
-        const groupPlayer = await statsRepository.getGroupPlayer({ groupId: data.groupId, playerId });
-        if (!groupPlayer) return;
-
-        // A retried/duplicated call for a match already processed for this player must
-        // be a no-op, otherwise the same goals/assists would inflate skills twice.
-        if (hasProcessedMatch(groupPlayer, matchId)) return;
-
-        const matchStats = getMatchStats(matchData.playerStats?.[playerId]);
-        const groupRole = determineRole(groupPlayer);
-        const groupResult = processMatchPlayerRecord({
-            playerRecord: groupPlayer,
-            role: groupRole,
-            teamKey: info.teamKey,
-            matchStats,
-            scoreA,
-            scoreB,
-        });
-
-        if (groupResult) {
-            groupResult.progression = markMatchProcessed(groupResult.progression, matchId);
-            if (matchId && groupResult.changed) {
-                const history = Array.isArray(groupPlayer.progression?.overallHistory) ? groupPlayer.progression.overallHistory : [];
-                groupResult.progression.overallHistory = [...history.filter(record => record.matchId !== matchId), {
-                    matchId, recordedAt: new Date().toISOString(),
-                    before: calculateOverall(groupPlayer.selfOverall || {}),
-                    after: calculateOverall(groupResult.skills),
+    return statsRepository.runMatchProgressionTransaction({
+        groupId: data.groupId, matchId: data.matchId, uid: auth.uid,
+        compute: (record, teamKey, match, playerId, local) => {
+            if (hasProcessedMatch(record, data.matchId)) return null;
+            const result = processMatchPlayerRecord({
+                playerRecord: record, role: determineRole(record), teamKey,
+                matchStats: getMatchStats(match.playerStats?.[playerId]),
+                scoreA: Number(match.score?.teamA || 0), scoreB: Number(match.score?.teamB || 0),
+            });
+            if (!result?.changed) return null;
+            result.progression = markMatchProcessed(result.progression, data.matchId);
+            if (local) {
+                const history = Array.isArray(record.progression?.overallHistory) ? record.progression.overallHistory : [];
+                result.progression.overallHistory = [...history.filter(item => item.matchId !== data.matchId), {
+                    matchId: data.matchId, recordedAt: new Date().toISOString(),
+                    before: calculateOverall(record.selfOverall || {}), after: calculateOverall(result.skills),
                 }].slice(-100);
             }
-        }
-
-        if (groupResult?.changed) {
-            await statsRepository.updateGroupPlayer({
-                groupId: data.groupId,
-                playerId,
-                payload: {
-                    selfOverall: groupResult.skills,
-                    progression: groupResult.progression,
-                },
-            });
-            updatedPlayers += 1;
-        }
-
-        const globalPlayer = await statsRepository.getGlobalPlayer({ playerId });
-        if (!globalPlayer || hasProcessedMatch(globalPlayer, matchId)) return;
-
-        const globalRole = determineRole(globalPlayer);
-        const globalResult = processMatchPlayerRecord({
-            playerRecord: globalPlayer,
-            role: globalRole,
-            teamKey: info.teamKey,
-            matchStats,
-            scoreA,
-            scoreB,
-        });
-
-        if (globalResult?.changed) {
-            await statsRepository.updateGlobalPlayer({
-                playerId,
-                payload: {
-                    selfOverall: globalResult.skills,
-                    progression: markMatchProcessed(globalResult.progression, matchId),
-                },
-            });
-        }
-    }));
-
-    return { ok: true, updatedPlayers };
+            return {selfOverall:result.skills, progression:result.progression};
+        },
+    });
 };
 
 const applyRatingPenalties = async ({ data, auth }) => {
@@ -329,42 +261,14 @@ const applyRatingPenalties = async ({ data, auth }) => {
 
     await ensureGroupAccess({ groupId: data.groupId, uid: auth.uid });
 
-    const feedback = await statsRepository.getSessionFeedback({
-        groupId: data.groupId,
-        sessionId: data.sessionId,
-        userId: auth.uid,
-    });
-
-    if (!feedback) {
-        throw new HttpsError('failed-precondition', 'Feedback must be submitted before applying penalties.');
-    }
-
-    if (feedback.penaltiesAppliedAt) {
-        return { ok: true, alreadyApplied: true, updatedPlayers: 0 };
-    }
-
-    const entries = Object.entries(feedback.ratings || {}).filter(([, value]) => Number.isFinite(Number(value)));
-    if (entries.length === 0) {
-        await statsRepository.markSessionFeedbackPenaltiesApplied({
-            groupId: data.groupId,
-            sessionId: data.sessionId,
-            userId: auth.uid,
-        });
-        return { ok: true, updatedPlayers: 0 };
-    }
-
-    let updatedPlayers = 0;
-
-    await Promise.all(entries.map(async ([playerId, ratingValue]) => {
-        const rating = Number(ratingValue);
-        const groupPlayer = await statsRepository.getGroupPlayer({ groupId: data.groupId, playerId });
-        if (!groupPlayer) return;
-
+    return statsRepository.runRatingPenaltiesTransaction({
+        groupId:data.groupId,sessionId:data.sessionId,uid:auth.uid,
+        compute:(groupPlayer,globalPlayer,rating)=>{
         const role = determineRole(groupPlayer);
         const overall = calculateOverall(groupPlayer.selfOverall || {});
         const randomInstructions = getRandomPenaltyInstructions(overall, rating);
         const applyLowRatingPenalty = rating < 2 && overall >= 50;
-        if (!applyLowRatingPenalty && randomInstructions.length === 0) return;
+        if (!applyLowRatingPenalty && randomInstructions.length === 0) return null;
 
         const groupSkills = cloneSkills(groupPlayer.selfOverall);
         const deterministicAdjustments = [];
@@ -390,34 +294,19 @@ const applyRatingPenalties = async ({ data, auth }) => {
             randomAdjustments.push(...applyRandomPenalty(groupSkills, count, amount));
         });
 
-        if (deterministicAdjustments.length === 0 && randomAdjustments.length === 0) return;
+        if (deterministicAdjustments.length === 0 && randomAdjustments.length === 0) return null;
 
-        await statsRepository.updateGroupPlayer({
-            groupId: data.groupId,
-            playerId,
-            payload: { selfOverall: groupSkills },
-        });
-        updatedPlayers += 1;
 
-        const globalPlayer = await statsRepository.getGlobalPlayer({ playerId });
-        if (!globalPlayer) return;
-
-        const globalSkills = cloneSkills(globalPlayer.selfOverall);
-        deterministicAdjustments.forEach(({ key, amount }) => applyDelta(globalSkills, key, -amount));
-        randomAdjustments.forEach(({ key, amount }) => applyDelta(globalSkills, key, -amount));
-        await statsRepository.updateGlobalPlayer({
-            playerId,
-            payload: { selfOverall: globalSkills },
-        });
-    }));
-
-    await statsRepository.markSessionFeedbackPenaltiesApplied({
-        groupId: data.groupId,
-        sessionId: data.sessionId,
-        userId: auth.uid,
+        let global=null;
+        if(globalPlayer){
+            const globalSkills=cloneSkills(globalPlayer.selfOverall);
+            deterministicAdjustments.forEach(({key,amount})=>applyDelta(globalSkills,key,-amount));
+            randomAdjustments.forEach(({key,amount})=>applyDelta(globalSkills,key,-amount));
+            global={selfOverall:globalSkills};
+        }
+        return {local:{selfOverall:groupSkills},global};
+        },
     });
-
-    return { ok: true, updatedPlayers };
 };
 
 const recalculatePlayerOverall = async ({ data, auth }) => {
@@ -449,7 +338,7 @@ const recalculatePlayerOverall = async ({ data, auth }) => {
         payload,
     });
 
-    const globalPlayer = await statsRepository.getGlobalPlayer({ playerId: data.playerId });
+    const globalPlayer = await statsRepository.getVerifiedGlobalPlayer({ groupId:data.groupId, playerId: data.playerId });
     if (globalPlayer) {
         await statsRepository.updateGlobalPlayer({
             playerId: data.playerId,

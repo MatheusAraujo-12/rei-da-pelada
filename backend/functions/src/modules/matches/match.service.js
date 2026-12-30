@@ -336,7 +336,7 @@ const addLatePlayer = async ({ data, auth }) => {
     if (data.playerId) {
         player = await matchRepository.getGroupPlayer({ groupId: data.groupId, playerId: String(data.playerId) });
     } else if (data.playerData?.id) {
-        player = sanitizePlayer(data.playerData);
+        player = await matchRepository.getGroupPlayer({groupId:data.groupId,playerId:String(data.playerData.id)});
     } else if (data.playerData?.name) {
         player = await matchRepository.createGroupPlayer({
             groupId: data.groupId,

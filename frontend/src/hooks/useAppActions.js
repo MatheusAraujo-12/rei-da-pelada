@@ -1,4 +1,6 @@
 import {showAppAlert} from '../components/AppNoticeHost';
+import {useEffect} from 'react';
+import {rememberProgression,pendingProgressionIds,retryProgression} from '../features/matches/services/progressionRetry';
 import { buildResultsPerPlayer } from '../features/matches/utils/matchTransformers';
 import { APP_VIEWS } from '../app/views';
 import * as authApi from '../services/api/authApi';
@@ -48,6 +50,13 @@ const recalculateSessionStats = (matches) => {
 };
 
 export const useAppActions = ({ state, setters, t }) => {
+    useEffect(()=>{
+        if(!state.activeGroupId||!state.isAdminOfActiveGroup)return;
+        const groupId=state.activeGroupId;
+        const retry=()=>Promise.allSettled(pendingProgressionIds(groupId).map(id=>retryProgression(groupId,id,statsApi.applyMatchProgression)));
+        void retry();window.addEventListener('online',retry);window.addEventListener('focus',retry);
+        return()=>{window.removeEventListener('online',retry);window.removeEventListener('focus',retry);};
+    },[state.activeGroupId,state.isAdminOfActiveGroup]);
     const navigateToView = (view) => {
         if (view === state.currentView) return;
         setters.setPreviousView(state.currentView);
@@ -250,12 +259,12 @@ export const useAppActions = ({ state, setters, t }) => {
             groupId: state.activeGroupId, matchId: liveMatchId, matchData,
         });
         // Progression is only applied to a persisted match, with an idempotency key.
+        const queued=rememberProgression(state.activeGroupId,savedMatch.id);
         try {
-            await statsApi.applyMatchProgression({
-                groupId: state.activeGroupId, matchId: savedMatch.id, matchData: savedMatch,
-            });
+            await retryProgression(state.activeGroupId,savedMatch.id,statsApi.applyMatchProgression);
         } catch (error) {
             console.error('Falha ao aplicar evolução dos jogadores:', error);
+            showAppAlert(t(queued?'Partida salva. A evolução dos jogadores será sincronizada ao reconectar.':'Partida salva, mas a evolução dos jogadores não foi sincronizada.'));
         }
         return savedMatch;
     };

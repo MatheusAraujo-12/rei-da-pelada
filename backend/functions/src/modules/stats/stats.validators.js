@@ -9,8 +9,7 @@ const validateStatsPayload = (payload) => Boolean(
 const validateMatchProgressionPayload = (payload) => Boolean(
     isPlainObject(payload)
     && isSafeDocumentId(payload.groupId)
-    && payload.matchData
-    && typeof payload.matchData === 'object'
+    && isSafeDocumentId(payload.matchId)
 );
 
 const validateRatingPenaltiesPayload = (payload) => Boolean(

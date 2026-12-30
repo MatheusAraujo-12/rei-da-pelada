@@ -65,7 +65,69 @@ async function main(){
     await setDoc(attendance(admin,'open','ana'),{checkedInAt:null,locationVerified:false,updatedAt:serverTimestamp()},{merge:true});
     await setDoc(attendance(admin,'early','ana'),checkIn());
     assert.equal((await getDoc(attendance(admin,'early','ana'))).data().locationVerified,false);
+    // Profiles and server-owned progression cannot be overwritten by a client.
+    await setDoc(doc(ana,'players/ana'),{name:'Ana',progression:{matchesPlayed:0}});
+    await denied(setDoc(doc(ana,'players/ana'),{progression:{matchesPlayed:999}},{merge:true}));
+    await setDoc(doc(ana,'players/ana'),{name:'Ana updated'},{merge:true});
+    await denied(setDoc(doc(admin,`${base}/matches/forged`),{progressionAppliedAt:serverTimestamp()}));
+    await adminDb.doc(`${base}/matches/saved`).set({progressionAppliedAt:new Date()});
+    await denied(setDoc(doc(admin,`${base}/matches/saved`),{progressionAppliedAt:null},{merge:true}));
+    // Voting must be confined to a real, recent session and its participants.
+    await adminDb.doc(`${base}/sessions/open`).set({date:new Date(),players:['ana','bia']});
+    await adminDb.doc(`${base}/sessions/old`).set({date:new Date(now-86400001),players:['ana','bia']});
+    const vote=(db,session,id)=>doc(db,`${base}/sessions/${session}/feedback/${id}`);
+    const ballot=(ratings,mvp='bia')=>({ratings,mvp,createdAt:serverTimestamp()});
+    await denied(setDoc(vote(outsider,'open','outsider'),ballot({bia:4})));
+    await denied(setDoc(vote(admin,'open','admin'),ballot({bia:4})));
+    await denied(setDoc(vote(ana,'missing','ana'),ballot({bia:4})));
+    await denied(setDoc(vote(ana,'old','ana'),ballot({bia:4})));
+    await denied(setDoc(vote(ana,'open','ana'),ballot({ana:5})));
+    await denied(setDoc(vote(ana,'open','ana'),ballot({admin:5})));
+    await denied(setDoc(vote(ana,'open','ana'),ballot({bia:-100})));
+    await denied(setDoc(vote(ana,'open','ana'),ballot({bia:4},'ana')));
+    await setDoc(vote(ana,'open','ana'),ballot({bia:4}));
+    await denied(setDoc(vote(ana,'open','ana'),ballot({bia:5})));
+    // Exercise actual server transactions against the local emulator (never production).
+    const statsService=require('../../backend/functions/src/modules/stats/stats.service');
+    const starter={selfOverall:{finalizacao:50,passe:50,desarme:50,drible:50,velocidade:50,folego:50},progression:{matchesPlayed:0}};
+    for(const id of ['ana','bia'])await adminDb.doc(`${base}/players/${id}`).set(starter,{merge:true});
+    await adminDb.doc('players/ana').set(starter,{merge:true});
+    await adminDb.doc('players/bia').set(starter,{merge:true});
+    await adminDb.doc('users/ana').set({groupIds:[groupId]});
+    // Bia has a global profile but has not opted into this group through her user record.
+    await adminDb.doc('users/bia').set({groupIds:[]});
+    const matchData={teams:{teamA:[{id:'ana'}],teamB:[{id:'bia'}]},score:{teamA:1,teamB:0},playerStats:{ana:{goals:1}}};
+    await adminDb.doc(`${base}/matches/atomic`).set(matchData);
+    const payload={groupId,matchId:'atomic',matchData:{...matchData,playerStats:{ana:{goals:999}}}};
+    await assert.rejects(statsService.applyMatchProgression({data:payload,auth:{uid:'ana'}}),e=>e.code==='permission-denied');
+    await assert.rejects(statsService.applyMatchProgression({data:{groupId,matchId:'nonexistent'},auth:{uid:'admin'}}),e=>e.code==='not-found');
+    await Promise.all([1,2,3].map(()=>statsService.applyMatchProgression({data:payload,auth:{uid:'admin'}})));
+    const localAna=(await adminDb.doc(`${base}/players/ana`).get()).data();
+    assert.equal(localAna.progression.matchesPlayed,1);
+    assert.equal(localAna.selfOverall.finalizacao,52);
+    assert.equal((await adminDb.doc('players/ana').get()).data().progression.matchesPlayed,1);
+    assert.equal((await adminDb.doc('players/bia').get()).data().progression.matchesPlayed,0);
+    assert((await adminDb.doc(`${base}/matches/atomic`).get()).data().progressionAppliedAt);
+    await adminDb.doc(`${base}/sessions/penalties`).set({date:new Date(now-5000),players:['ana','bia']});
+    await adminDb.doc(`${base}/sessions/penalties/feedback/ana`).set({createdAt:new Date(),ratings:{bia:1}});
+    await adminDb.doc(`${base}/players/bia`).update({selfOverall:Object.fromEntries(Object.keys(starter.selfOverall).map(key=>[key,55]))});
+    const skillsBefore=(await adminDb.doc(`${base}/players/bia`).get()).data().selfOverall;
+    await Promise.all([1,2,3].map(()=>statsService.applyRatingPenalties({data:{groupId,sessionId:'penalties'},auth:{uid:'ana'}})));
+    const skillsAfter=(await adminDb.doc(`${base}/players/bia`).get()).data().selfOverall;
+    assert.equal(skillsAfter.drible,skillsBefore.drible-1);
+    assert.equal((await adminDb.doc('players/bia').get()).data().selfOverall.drible,50);
+    console.log('PASS: canonical match statistics, concurrent progression idempotency, and transactional rating penalties without modifying unrelated global profiles.');
+    const statsRepo=require('../../backend/functions/src/modules/stats/stats.repository');
+    await assert.rejects(statsRepo.runPeerReviewTransaction({groupId,playerId:'bia',uid:'outsider',skills:{drible:90}}),e=>e.code==='permission-denied');
+    await assert.rejects(statsRepo.runPeerReviewTransaction({groupId,playerId:'bia',uid:'bia',skills:{drible:90}}),e=>e.code==='permission-denied');
+    await Promise.all([1,2,3].map(()=>statsRepo.runPeerReviewTransaction({groupId,playerId:'bia',uid:'ana',skills:{drible:70}})));
+    await statsRepo.runPeerReviewTransaction({groupId,playerId:'bia',uid:'ana',skills:{drible:80}});
+    const peer=(await adminDb.doc(`${base}/players/bia`).get()).data().peerOverall;
+    assert.equal(peer.ratingsCount,1);assert.equal(peer.avgSkills.drible,80);
+    await denied(setDoc(doc(ana,`${base}/players/bia/peerReviews/ana`),{skills:{drible:99}}));
+    console.log('PASS: peer review limited to other members; repeated reviews replace rather than inflate ratings.');
     console.log('PASS: reject direct self check-in and forged GPS flags, server timestamps, group isolation, immutable arrival, admin correction outside the check-in window.');
+    console.log('PASS: protected progression fields, participant-only voting, rating bounds, no self vote, 24-hour voting deadline and immutable ballot.');
 }
 main().catch(error=>{console.error(error);process.exitCode=1;}).finally(async()=>{
     await Promise.all(clients.map(async({app,db})=>{await terminate(db);await deleteApp(app);}));

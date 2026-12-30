@@ -100,7 +100,7 @@ export const updateOwnPlayerProfile = async ({ userId, playerData, imageFile }) 
         nextPlayerData.photoURL = uploadedPhotoUrl;
     }
 
-    const { id, ...dataToSave } = nextPlayerData;
+    const { id, progression, adminOverall, peerOverall, ...dataToSave } = nextPlayerData;
     await updateDoc(doc(db, 'players', id), dataToSave);
     return normalizePlayerWithId(id, dataToSave);
 };

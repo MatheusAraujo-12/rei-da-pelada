@@ -350,9 +350,11 @@ const MatchFlow = ({ players, groupId, currentUserId, onMatchEnd, onSessionEnd, 
             endingMatchRef.current = false;
             throw error;
         }
+        matchResult = savedMatch;
+        const alreadyCounted = matchHistory.some(m => m.id === savedMatch.id);
         if (liveMatchId) setLiveMatchId(null);
         setMatchHistory(prev => prev.some(m => m.id === savedMatch.id) ? prev : [...prev, savedMatch]);
-        setSessionPlayerStats(prevStats => {
+        if (!alreadyCounted) setSessionPlayerStats(prevStats => {
             const newStats = deepClone(prevStats);
             const baseEntry = (name) => ({
                 name: name || 'Desconhecido',

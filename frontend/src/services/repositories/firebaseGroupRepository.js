@@ -17,6 +17,12 @@ import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
 import { db, storage } from '../firebase';
 
 const groupCollection = collection(db, 'groups');
+// Group progression starts at zero; never copy earned stats or administrative
+// ratings from a different group/global player record into a new membership.
+export const createMembershipProfile = (profile = {}) => ({
+    ...Object.fromEntries(['name','age','position','detailedPosition','preferredFoot','preferredSide','selfOverall','photoURL'].filter(key=>profile[key]!==undefined).map(key=>[key,profile[key]])),
+    progression:{matchesPlayed:0},
+});
 
 export const fetchGroupsByIds = async (groupIds = []) => {
     const uniqueIds = Array.from(new Set((groupIds || []).filter(Boolean)));
@@ -84,7 +90,7 @@ export const createGroup = async ({ user, playerProfile, groupName }) => {
 
     const userDocRef = doc(db, 'users', user.uid);
     await setDoc(userDocRef, { groupIds: arrayUnion(groupDoc.id) }, { merge: true });
-    await setDoc(doc(db, `groups/${groupDoc.id}/players`, user.uid), playerProfile);
+    await setDoc(doc(db, `groups/${groupDoc.id}/players`, user.uid), createMembershipProfile(playerProfile));
 
     const updatedUserDoc = await getDoc(userDocRef);
     return {
@@ -121,7 +127,7 @@ export const joinGroup = async ({ user, playerProfile, groupId }) => {
 
     // Rejoining must not overwrite a previous group's statistics or admin ratings.
     const existingPlayerRef=doc(db, `groups/${groupId}/players`, user.uid);
-    if (!(await getDoc(existingPlayerRef)).exists()) await setDoc(existingPlayerRef, playerProfile);
+    if (!(await getDoc(existingPlayerRef)).exists()) await setDoc(existingPlayerRef, createMembershipProfile(playerProfile));
 
     const updatedUserDoc = await getDoc(userDocRef);
     return {

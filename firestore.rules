@@ -156,7 +156,11 @@ service cloud.firestore {
       // Group rosters fetch global profiles by ID; enumeration is unnecessary.
       allow get: if isAuthenticated();
       allow list: if false;
-      allow create, update: if isOwner(playerId);
+      allow create: if isOwner(playerId)
+        && request.resource.data.keys().hasOnly(['name','age','position','detailedPosition','preferredFoot','preferredSide','selfOverall','photoURL','createdBy','createdAt','progression'])
+        && request.resource.data.get('progression', {'matchesPlayed': 0}) == {'matchesPlayed': 0}
+        && request.resource.data.get('createdBy',playerId) == playerId;
+      allow update: if isOwner(playerId) && changedOnly(['name','age','position','detailedPosition','preferredFoot','preferredSide','selfOverall','photoURL']);
       allow delete: if false;
     }
 
@@ -253,7 +257,9 @@ service cloud.firestore {
         allow read: if isGroupMember(groupId);
         allow create: if isGroupMember(groupId) && (
           isGroupAdmin(groupId) ||
-          isOwner(playerId)
+          (isOwner(playerId) && request.resource.data.keys().hasOnly(['name','age','position','detailedPosition','preferredFoot','preferredSide','selfOverall','photoURL','createdBy','createdAt','progression'])
+            && request.resource.data.get('progression', {'matchesPlayed': 0}) == {'matchesPlayed': 0}
+            && request.resource.data.get('createdBy',playerId) == playerId)
         );
         allow update: if isGroupAdmin(groupId) || (isGroupMember(groupId) && isOwner(playerId)
           && changedOnly(['name','age','position','detailedPosition','preferredFoot','preferredSide','selfOverall','photoURL']));
@@ -262,7 +268,9 @@ service cloud.firestore {
 
       match /matches/{matchId} {
         allow read: if isGroupMember(groupId);
-        allow write: if isGroupAdmin(groupId);
+        allow create: if isGroupAdmin(groupId) && !request.resource.data.keys().hasAny(['progressionAppliedAt']);
+        allow update: if isGroupAdmin(groupId) && !changedAny(['progressionAppliedAt']);
+        allow delete: if isGroupAdmin(groupId);
       }
 
       match /liveMatches/{matchId} {
@@ -340,10 +348,24 @@ service cloud.firestore {
         allow create, update, delete: if isGroupAdmin(groupId);
 
         match /feedback/{feedbackId} {
+          function validSessionVote() {
+            let session = get(/databases/$(database)/documents/groups/$(groupId)/sessions/$(sessionId)).data;
+            let data = request.resource.data;
+            let ratings = data.get('ratings', {});
+            let mvp = data.get('mvp', null);
+            return session.date is timestamp && session.date <= request.time
+              && request.time <= session.date + duration.value(24, 'h')
+              && request.auth.uid in session.get('players', [])
+              && data.createdAt == request.time
+              && ratings.keys().hasOnly(session.get('players', []))
+              && !ratings.keys().hasAny([request.auth.uid])
+              && ratings.values().hasOnly([1,2,3,4,5])
+              && (mvp == null || (mvp != request.auth.uid && mvp in session.get('players', [])));
+          }
           allow read: if isGroupMember(groupId);
           allow create: if isGroupMember(groupId)
             && feedbackId == request.auth.uid
-            && isValidFeedbackCreate();
+            && isValidFeedbackCreate() && validSessionVote();
           allow update, delete: if false;
         }
       }

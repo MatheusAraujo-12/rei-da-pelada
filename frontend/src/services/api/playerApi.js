@@ -3,13 +3,14 @@ import {
     createOwnPlayerProfile,
     deleteGroupPlayer,
     fetchGroupPlayer,
-    savePeerReview,
     subscribeToGlobalPlayerDocument,
     subscribeToPlayerProfile,
     syncPlayerProfileToAdminGroups,
     updateGroupPlayer,
     updateOwnPlayerProfile,
 } from '../repositories/firebasePlayerRepository';
+import { httpsCallable } from 'firebase/functions';
+import { functions } from '../firebase';
 
 export { subscribeToPlayerProfile, subscribeToGlobalPlayerDocument, syncPlayerProfileToAdminGroups };
 export const getGroupPlayer = fetchGroupPlayer;
@@ -55,4 +56,4 @@ export const savePlayer = async ({
 };
 
 export const removeGroupPlayer = deleteGroupPlayer;
-export const submitPeerReview = savePeerReview;
+export const submitPeerReview = async payload => (await httpsCallable(functions,'submitPeerReview')(payload)).data;

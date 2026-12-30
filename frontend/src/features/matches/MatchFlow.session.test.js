@@ -82,3 +82,20 @@ test('montagem por chegada usa check-ins reais e incorpora novas chegadas na res
  fireEvent.click(priority);
  await waitFor(()=>expect(loadMatchFlowState(groupId).config.reservePriorityIds).toEqual([late,liveLate,order[0]]));
 });
+
+test('resultado repetido ou confirmado pelo servidor usa as estatisticas canonicas na pelada',async()=>{
+ localStorage.clear();const groupId='canonical-match';
+ saveMatchFlowConfig(groupId,{selectedPlayerIds:players.slice(0,4).map(p=>p.id),numberOfTeams:2,playersPerTeam:2,setupMode:'auto'});
+ const onMatchEnd=vi.fn(async(data,id)=>({...data,id,score:{teamA:0,teamB:0},playerStats:Object.fromEntries(Object.keys(data.playerStats).map(id=>[id,{goals:0}]))}));
+ const onSessionEnd=vi.fn(async data=>({id:'night',...data}));
+ const {container}=render(<MatchFlow players={players} groupId={groupId} currentUserId="admin" onMatchEnd={onMatchEnd} onSessionEnd={onSessionEnd} t={t}/>);
+ click('Iniciar Pelada');click('Começar primeira partida');
+ fireEvent.click(container.querySelector('.rdp-live-player'));click('Gol');click(/Sem Assistência/);
+ finish();await screen.findByRole('heading',{name:'Fim da Partida'});
+ click('Encerrar Pelada');fireEvent.click(within(screen.getByRole('dialog',{name:'Encerrar Pelada?'})).getByRole('button',{name:'Confirmar'}));
+ await waitFor(()=>expect(onSessionEnd).toHaveBeenCalledTimes(1));
+ const session=onSessionEnd.mock.calls[0][0];
+ expect(session.matches[0].score).toEqual({teamA:0,teamB:0});
+ expect(Object.values(session.stats).reduce((total,p)=>total+p.goals,0)).toBe(0);
+ expect(Object.values(session.stats).every(p=>p.draws===1)).toBe(true);
+});

@@ -7,6 +7,7 @@ const recalculatePlayerOverall = require('./callable/recalculatePlayerOverall');
 const substitutePlayer = require('./callable/substitutePlayer');
 const swapPlayersBetweenTeams = require('./callable/swapPlayersBetweenTeams');
 const agendaGeo = require('./callable/agendaGeo');
+const submitPeerReview = require('./callable/submitPeerReview');
 
 module.exports = {
     addLatePlayer,
@@ -18,4 +19,5 @@ module.exports = {
     substitutePlayer,
     swapPlayersBetweenTeams,
     agendaGeo,
+    submitPeerReview,
 };
